@@ -93,6 +93,9 @@ class AvatarShopScreen extends StatefulWidget {
 
 class _AvatarShopScreenState extends State<AvatarShopScreen> {
   String _tab = 'featured';
+  String? _weeklyPreviewId;
+  final ScrollController _previewScroll = ScrollController();
+  final GlobalKey<NestedScrollViewState> _phoneScrollKey = GlobalKey<NestedScrollViewState>();
   String _query = '';
   final TextEditingController _searchCtl = TextEditingController();
   // While searching on a phone, the preview panel is hidden so the search box
@@ -123,6 +126,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
 
   @override
   void dispose() {
+    _previewScroll.dispose();
     _searchCtl.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -292,7 +296,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   }
 
   /// Gear is drawn on the human hero only; costume heroes wear their own outfit.
-  void _costumeNotice() {
+  void _costumeNotice({VoidCallback? onSwitched}) {
     showInfoSheet(
       context,
       title: 'COSTUMES CAN\'T WEAR GEAR',
@@ -300,7 +304,10 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
           '${heroById(_heroD)?.name ?? 'This costume'} comes with its own outfit, so shop gear can only be worn by SPROUT, your main hero. Switch to SPROUT to try gear on.',
       art: HeroStill(heroId: _heroD, tier: BodyTier.normal),
       actionLabel: 'SWITCH TO SPROUT',
-      onAction: () => setState(() => _heroD = kDefaultHeroId),
+      onAction: () {
+        setState(() => _heroD = kDefaultHeroId);
+        onSwitched?.call();
+      },
     );
   }
 
@@ -417,6 +424,34 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     if (dropped.isEmpty) return;
     _snack('One item at a time: took off ${dropped.join(', ')}');
   }
+
+  void _previewWeeklyPick(HeroItem item, _Data s) {
+    if (heroIsCostume(_heroD)) {
+      _costumeNotice(onSwitched: () => _previewWeeklyPick(item, s));
+      return;
+    }
+    _searchFocus.unfocus();
+    setState(() {
+      _tab = item.slot.name;
+      _query = '';
+      _searchCtl.clear();
+      _weeklyPreviewId = item.id;
+    });
+    // Opening the weekly pick selects it, including when it is already worn.
+    // Normal item taps can still toggle it off later.
+    if (_outD[item.slot.name] != item.id) _onItemTap(item, s);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final inner = _phoneScrollKey.currentState?.innerController;
+      if (inner != null && inner.hasClients) inner.jumpTo(0);
+      if (_previewScroll.hasClients) _previewScroll.jumpTo(0);
+    });
+  }
+
+  void _openCategory(String tab) => setState(() {
+    _tab = tab;
+    _weeklyPreviewId = null;
+  });
 
   void _onItemTap(HeroItem item, _Data s) {
     _searchFocus.unfocus(); // show the preview again with the item on
@@ -597,6 +632,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
               SizedBox(
                 width: 290,
                 child: SingleChildScrollView(
+                  controller: _previewScroll,
                   child: _buildPreviewPanel(s, uid, tier, wide: true),
                 ),
               ),
@@ -622,6 +658,8 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
       return Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
         child: NestedScrollView(
+          key: _phoneScrollKey,
+          controller: _previewScroll,
           headerSliverBuilder: (context, _) => [
             SliverToBoxAdapter(
               child: Column(
@@ -777,7 +815,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
             radius: 18,
             forcePressed: sel,
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
-            onTap: () => setState(() => _tab = t.key),
+            onTap: () => _openCategory(t.key),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -935,7 +973,12 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     if (_tab == 'featured') return _buildFeatured(s, tier);
     if (_tab == 'heroes') return _buildGrid(s, tier, heroes: kHeroes, items: const []);
     final slot = _tabs.firstWhere((t) => t.key == _tab).slot!;
-    return _buildGrid(s, tier, heroes: const [], items: heroItemsIn(slot));
+    final items = heroItemsIn(slot);
+    return _buildGrid(s, tier, heroes: const [], items: [
+      // Keep the pick visible and selected when arriving from Featured.
+      ...items.where((item) => item.id == _weeklyPreviewId),
+      ...items.where((item) => item.id != _weeklyPreviewId),
+    ]);
   }
 
   /// Same grid, items before heroes (when an item is the best match).
@@ -964,6 +1007,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     return LayoutBuilder(builder: (context, c) {
       final cols = (c.maxWidth / 130).floor().clamp(3, 6);
       return GridView.builder(
+        key: ValueKey('shop-grid-$_tab-$_weeklyPreviewId'),
         padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: cols,
@@ -1024,8 +1068,9 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     final next = gated.isEmpty ? null : gated.first;
 
     return LayoutBuilder(builder: (context, c) {
-      final tileW = (c.maxWidth - 4 - 10) / 2;
+      final categories = _tabs.where((t) => t.key != 'featured').toList();
       return ListView(
+        cacheExtent: 100,
         padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
         children: [
           _streakCard(s),
@@ -1036,14 +1081,19 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
           ],
           if (next != null) _nextUnlockCard(next, s),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 6,
-            children: [
-              for (final t in _tabs.where((t) => t.key != 'featured'))
-                SizedBox(width: tileW, child: _categoryTile(t, s, tier)),
-            ],
-          ),
+          // Separate lazy rows keep off-screen thumbnail artwork out of the
+          // first Shop frame. One Wrap mounted all category previews at once.
+          for (var row = 0; row < categories.length; row += 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: _categoryTile(categories[row], s, tier)),
+                const SizedBox(width: 10),
+                Expanded(child: row + 1 < categories.length
+                    ? _categoryTile(categories[row + 1], s, tier)
+                    : const SizedBox.shrink()),
+              ]),
+            ),
           if (gated.length > 1) ...[
             const SizedBox(height: 10),
             const BlockText('EARN TO UNLOCK', size: 13, stroke: 3.5, color: Rb.gold),
@@ -1133,7 +1183,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
       depth: 5,
       radius: 16,
       padding: const EdgeInsets.all(10),
-      onTap: () => _onItemTap(i, s),
+      onTap: () => _previewWeeklyPick(i, s),
       child: Row(
         children: [
           SizedBox(width: 70, height: 70, child: _itemArt(i, tier)),
@@ -1249,7 +1299,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
       depth: 5,
       radius: 15,
       padding: const EdgeInsets.all(9),
-      onTap: () => setState(() => _tab = t.key),
+      onTap: () => _openCategory(t.key),
       child: SizedBox(
         height: 96,
         child: Column(

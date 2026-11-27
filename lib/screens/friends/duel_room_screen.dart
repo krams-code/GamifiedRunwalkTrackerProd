@@ -455,7 +455,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
                   won
                       ? (byDefault
                           ? '$_otherName left the race — you win by default!\n'
-                              'Prize = the part of the race you ran'
+                              'Distance allowance: ${DuelPolicy.forfeitCoinsPerKm} coins/km, '
+                              'up to ${DuelPolicy.forfeitMaxCoins} coins'
                               '${prize == 0 ? ' (run at least ${(FriendsService.minPrizeKm * 1000).round()} m to earn coins)' : ''}.'
                           : 'You reached ${_target.toStringAsFixed(0)} km first!')
                       : 'They reached ${_target.toStringAsFixed(0)} km first.\nYou are at ${_km.toStringAsFixed(2)} km — keep running, finish your distance!',
@@ -556,7 +557,7 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     _posSub?.cancel();
 
     String summary;
-    if (_km >= 0.05 && _secs > 0) {
+    if (_km >= RunRewards.minCountKm && _secs > 0) {
       try {
         final uid = _me;
         final avg = _km / (_secs / 3600.0);
@@ -617,7 +618,7 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
         summary = 'Could not save this run. Check your connection.';
       }
     } else {
-      summary = 'Too short to save (under 50 m).';
+      summary = 'Too short to save (under 200 m).';
     }
 
     // If I leave the room before the race is decided, that is a forfeit.
@@ -778,8 +779,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
   }
 
   Widget _header(bool inRace) => Block(
-        color: Rb.hud,
-        edge: Rb.hudEdge,
+        color: Rb.slate,
+        edge: Rb.slateEdge,
         depth: 6,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Row(
@@ -792,13 +793,13 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
               ),
             ),
             Block(
-              color: Rb.gold,
+              color: Rb.track,
               edge: Rb.goldEdge,
               depth: 3,
               radius: 10,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: BlockText('${_target.toStringAsFixed(0)} KM • \u{1FA99}$_reward',
-                  size: 11, stroke: 3, color: Colors.black),
+                  size: 12, stroke: 1.5, color: Rb.gold),
             ),
             if (!_post) ...[
               const SizedBox(width: 8),
@@ -902,6 +903,10 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 BlockText('FAIR PLAY RULES', size: 11, stroke: 3, color: Rb.gold),
+                SizedBox(height: 6),
+                BlockText('Finish the target distance for the full duel prize. '
+                    'A forfeit pays only 10 coins/km, up to 20 coins, after 200 m.',
+                    size: 12, stroke: 1.5),
                 SizedBox(height: 6),
                 BlockText('• Stay on this screen — leaving mid-race is a forfeit',
                     size: 10.5, stroke: 2.5),

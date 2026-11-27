@@ -299,7 +299,7 @@ class _RigBody extends StatelessWidget {
   /// One body part: its picture plus the worn items drawn on it, moved
   /// together around the same pivot.
   Widget _part(
-    String layer, {
+    Widget artwork, {
     Offset off = Offset.zero,
     double rot = 0,
     Alignment pivot = Alignment.center,
@@ -310,29 +310,18 @@ class _RigBody extends StatelessWidget {
           child: Transform.rotate(
             angle: rot,
             alignment: pivot,
-            child: Stack(
-              fit: StackFit.expand,
-              clipBehavior: Clip.none,
-              children: [
-                _img(layer),
-                for (final svg in outfitSvgs(outfit, tier, layer)) _svg(svg),
-              ],
-            ),
+            child: artwork,
           ),
         ),
       );
 
   /// Items worn BEHIND the hero (capes, wings, backpacks).
-  Widget _behind(Offset off) {
-    final list = outfitSvgs(outfit, tier, 'back');
-    if (list.isEmpty) return const SizedBox.shrink();
+  Widget _behind(Offset off, Widget? artwork) {
+    if (artwork == null) return const SizedBox.shrink();
     return Positioned.fill(
       child: Transform.translate(
         offset: off,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [for (final svg in list) _svg(svg)],
-        ),
+        child: artwork,
       ),
     );
   }
@@ -341,6 +330,25 @@ class _RigBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final pv = _kPivots[tier]!;
     final m = _kMoves[pose]!;
+    // The outfit and body art stay identical throughout an animation cycle.
+    // Build them once per look/size change instead of rebuilding the
+    // Image/SvgPicture subtrees on every tick.
+    final parts = <String, Widget>{
+      for (final layer in const ['leg_back', 'leg_front', 'arm_back', 'body', 'arm_front', 'head'])
+        layer: RepaintBoundary(child: Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            _img(layer),
+            for (final svg in outfitSvgs(outfit, tier, layer)) _svg(svg),
+          ],
+        )),
+    };
+    final backSvgs = outfitSvgs(outfit, tier, 'back');
+    final back = backSvgs.isEmpty ? null : RepaintBoundary(child: Stack(
+      clipBehavior: Clip.none,
+      children: [for (final svg in backSvgs) _svg(svg)],
+    ));
     return AnimatedBuilder(
       animation: anim,
       builder: (_, __) {
@@ -390,15 +398,15 @@ class _RigBody extends StatelessWidget {
                     ),
                   ),
                 ),
-              _behind(upper),
-              _part('leg_back',
+              _behind(upper, back),
+              _part(parts['leg_back']!,
                   off: Offset(0, liftBack), rot: legBackRot, pivot: pv.hipBack),
-              _part('leg_front',
+              _part(parts['leg_front']!,
                   off: Offset(0, liftFront), rot: legFrontRot, pivot: pv.hipFront),
-              _part('arm_back', off: upper, rot: armBack, pivot: pv.shBack),
-              _part('body', off: upper),
-              _part('arm_front', off: upper, rot: armFront, pivot: pv.shFront),
-              _part('head', off: headOff, rot: headRot, pivot: pv.neck),
+              _part(parts['arm_back']!, off: upper, rot: armBack, pivot: pv.shBack),
+              _part(parts['body']!, off: upper),
+              _part(parts['arm_front']!, off: upper, rot: armFront, pivot: pv.shFront),
+              _part(parts['head']!, off: headOff, rot: headRot, pivot: pv.neck),
             ],
           ),
         );

@@ -7,6 +7,7 @@ import 'block_ui.dart';
 import 'hero_sprite.dart';
 import '../models/badge_definitions.dart';
 import '../models/hero_roster.dart';
+import '../models/run_mode.dart';
 import 'badges_panel.dart';
 import '../utils/player_stats.dart' show LevelProgress;
 
@@ -148,11 +149,7 @@ class _PlayerCardState extends State<_PlayerCard> {
     final km = _n(d['total_km']).toDouble();
     final runs = _n(d['total_sessions']).toInt();
     final intervals = _n(d['interval_runs']).toInt();
-    final stages = d['stage_records'] is Map ? (d['stage_records'] as Map) : const {};
-    var stars = 0;
-    for (final v in stages.values) {
-      if (v is num) stars += v.toInt();
-    }
+    final stars = RunMode.collectedStars(d['stage_records']);
     final owned = d['owned_heroes'] is List ? (d['owned_heroes'] as List).length : 1;
     final hero = heroById(heroIdOf(d));
     final girl = genderKey(d['gender']) == 'female';
@@ -243,7 +240,7 @@ class _PlayerCardState extends State<_PlayerCard> {
           Row(children: [
             _stat('AVG / RUN', '${avg.toStringAsFixed(2)} km', Rb.slate, Rb.slateEdge),
             const SizedBox(width: 8),
-            _stat('STAGE STARS', '$stars ⭐', Rb.gold, Rb.goldEdge),
+            _stat('COLLECTED STARS', '$stars ⭐', Rb.gold, Rb.goldEdge),
           ]),
           const SizedBox(height: 8),
           Row(children: [

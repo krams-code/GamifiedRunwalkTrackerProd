@@ -31,14 +31,27 @@ abstract final class PrivateData {
   }
 
   /// Unlike optional profile reads, onboarding must not hide a read failure.
-  static Future<Map<String, dynamic>> readProfile(String uid) async {
-    final cached = UserDoc.instance.snapshotFor(uid);
+  static Future<Map<String, dynamic>> readProfile(String uid, {
+    DocumentSnapshot<Map<String, dynamic>>? publicDocument,
+    GetOptions options = const GetOptions(),
+    void Function()? checkActive,
+    FirebaseFirestore? firestore,
+  }) async {
+    checkActive?.call();
+    if (publicDocument != null && publicDocument.id != uid) {
+      throw ArgumentError('Profile does not belong to this player.');
+    }
+    final cached = publicDocument ?? (options.source == Source.server
+        ? null : UserDoc.instance.snapshotFor(uid));
+    final userRef = (firestore ?? FirebaseFirestore.instance).collection('users').doc(uid);
     final user = cached != null && !cached.metadata.hasPendingWrites ? cached :
-        await FirebaseFirestore.instance.collection('users').doc(uid).get().timeout(kQuickWait);
+        await userRef.get(options).timeout(kQuickWait);
+    checkActive?.call();
     if (!user.exists || user.metadata.hasPendingWrites) {
       throw StateError('Your account is still being saved. Please retry.');
     }
-    final body = await ref(uid).get().timeout(kQuickWait);
+    final body = await userRef.collection('private').doc('body').get(options).timeout(kQuickWait);
+    checkActive?.call();
     if (body.metadata.hasPendingWrites) {
       throw StateError('Your profile is still being saved. Please retry.');
     }

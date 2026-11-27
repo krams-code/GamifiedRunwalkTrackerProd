@@ -330,9 +330,17 @@ class _MainShellState extends State<MainShell> {
   /// layer, and its animations are paused while it's hidden.
   Widget _tab(int i) {
     if (!_visited.contains(i)) return const SizedBox.shrink();
+    final screen = _cache[i] ??= _build(i);
     return TickerMode(
       enabled: i == _currentIndex,
-      child: RepaintBoundary(child: _cache[i] ??= _build(i)),
+      child: RepaintBoundary(child: i == 2 ? Column(children: [
+        if (!_isTrackingActive) _topBar,
+        Expanded(child: MediaQuery.removePadding(
+          context: context,
+          removeTop: !_isTrackingActive,
+          child: screen,
+        )),
+      ]) : screen),
     );
   }
 
@@ -341,7 +349,6 @@ class _MainShellState extends State<MainShell> {
     // The profile/coins header belongs to the HOME (RUN) tab only. Every other
     // module has its own header, and it is hidden mid-run so nothing can
     // interrupt tracking.
-    final showTopBar = !_isTrackingActive && _currentIndex == 2;
     return PopScope(
       // Mid-run the back button must not close the app: the run would
       // be lost. The run only ends with the HOLD-to-end button.
@@ -354,26 +361,12 @@ class _MainShellState extends State<MainShell> {
       },
       child: Scaffold(
       backgroundColor: Rb.bg,
-      body: Column(
-        children: [
-          if (showTopBar) _topBar,
-          Expanded(
-            child: MediaQuery.removePadding(
-              context: context,
-              // when the top bar is shown it already covers the status-bar inset
-              removeTop: showTopBar,
-              child: Stack(
-                children: [
-                  IndexedStack(
-                    index: _currentIndex,
-                    children: [for (var i = 0; i < 6; i++) _tab(i)],
-                  ),
-
-                ],
-              ),
-            ),
-          ),
-        ],
+      // Keep the stack's constraints and inherited padding stable between
+      // tabs. Moving Home's header outside the stack resized and relaid out
+      // every retained screen whenever the player opened or left Home.
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [for (var i = 0; i < 6; i++) _tab(i)],
       ),
       // Removed entirely during an active run.
       // Slides open when the run ends (and closes when a run starts).

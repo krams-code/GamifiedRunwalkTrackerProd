@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'run_mode.dart';
 
 enum ActivityType { walk, jog, run }
 
@@ -37,6 +38,7 @@ class ActivitySession {
   final String id;
   final ActivityType type;         // final classified type
   final ActivityType userPick;     // what user selected before starting
+  final String? modeId;            // the mode actually used for this session
   final DateTime startTime;
   final DateTime endTime;
   final double distanceKm;
@@ -60,7 +62,14 @@ class ActivitySession {
     required this.xpEarned,
     required this.coinsEarned,
     this.routePoints = const [],
+    this.modeId,
   });
+
+  String get modeLabel {
+    if (modeId == 'duel') return 'Live Duel';
+    return RunMode.byId(modeId)?.name ??
+        (modeId == null ? 'Mode not recorded' : 'Other mode');
+  }
 
   String get formattedDuration {
     final h = durationSeconds ~/ 3600;
@@ -81,6 +90,7 @@ class ActivitySession {
   Map<String, dynamic> toFirestore() => {
     'type':            type.name,
     'userPick':        userPick.name,
+    if (modeId != null) 'mode': modeId,
     'startTime':       Timestamp.fromDate(startTime),
     'endTime':         Timestamp.fromDate(endTime),
     'distanceKm':      distanceKm,
@@ -96,6 +106,8 @@ class ActivitySession {
     final d = doc.data() as Map<String, dynamic>;
     return ActivitySession(
       id:              doc.id,
+      modeId:          d['mode'] is String && (d['mode'] as String).trim().isNotEmpty
+                         ? (d['mode'] as String).trim() : null,
       // the saved average speed decides (older app versions labelled most
       // runs "walk" by mistake); the saved type only when there is no speed
       type:            ((d['avgSpeedKmh'] as num?)?.toDouble() ?? 0) > 0.5

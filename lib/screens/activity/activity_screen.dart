@@ -56,11 +56,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
       });
 
   /// Words a session can be found by: type, date (month, weekday, numbers),
-  /// time, distance, "gps".
+  /// time, distance, mode, "gps".
   static String _searchText(ActivitySession s) {
     final t = s.startTime;
     return [
       s.type.label,
+      s.modeLabel,
+      if (s.modeId != null) s.modeId!,
       DateFormat('MMMM MMM d yyyy EEEE EEE').format(t),
       DateFormat('M/d/yyyy yyyy-MM-dd h:mm a').format(t),
       '${s.distanceKm.toStringAsFixed(1)} km',
@@ -374,7 +376,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
-                      hintText: 'Search: october, monday, 5 km...',
+                      hintText: 'Search: mode, date, distance...',
                       hintStyle: TextStyle(
                           color: Colors.white38,
                           fontWeight: FontWeight.w800,
@@ -766,6 +768,10 @@ class _ActivityScreenState extends State<ActivityScreen> {
                   child: BlockText(s.type.label.toUpperCase(),
                       size: 15, stroke: 3.5),
                 ),
+                const SizedBox(height: 3),
+                BlockText('MODE: ${s.modeLabel.toUpperCase()}',
+                    size: 12, stroke: 2, color: Rb.gold),
+                const SizedBox(height: 3),
                 BlockText(
                     _byDate
                         ? DateFormat('h:mm a').format(s.startTime)
@@ -840,6 +846,10 @@ class _ActivityScreenState extends State<ActivityScreen> {
                   '${s.type.emoji} ${DateFormat('MMM d, h:mm a').format(s.startTime).toUpperCase()}',
                   size: 13,
                   stroke: 3.5),
+              const SizedBox(height: 4),
+              BlockText('MODE: ${s.modeLabel.toUpperCase()}',
+                  size: 12, stroke: 2, color: Rb.gold,
+                  align: TextAlign.center),
               const SizedBox(height: 4),
               BlockText(
                   '${s.distanceKm.toStringAsFixed(2)} KM  \u2022  ${s.formattedDuration}  \u2022  ${s.formattedPace}/KM',

@@ -129,10 +129,7 @@ service cloud.firestore {
       return c.winner == uid
         && validatedDuel(c)
         && get(path).data.status != 'done'
-        // a win by default pays only the share of the distance actually run
-        // (the rules language has no min(): written as a comparison)
-        && delta('coins') <= c.reward * (c.progress[uid] >= c.distance_km
-                                           ? 1.0 : c.progress[uid] / c.distance_km)
+        && duelPrizeLimit(c, c.progress[uid], delta('coins'))
         && delta('coins') <= c.get('prize', 0)
         && dailyCoinsOk()
         // at most 3 paid duel wins per day (Manila day)
@@ -667,6 +664,7 @@ service cloud.firestore {
       let linked = a.get('mode', '') == 'duel' || a.get('duel_id', '') != '' || id.matches('duel_.*');
       return !linked || (a.get('duel_id', '') is string && a.get('duel_id', '') != ''
         && id == 'duel_' + a.duel_id && uid in get(challengePath(a.duel_id)).data.participants
+        && a.get('distanceKm', 0) >= __DUEL_minPrizeKm__
         && validatedDuel(get(challengePath(a.duel_id)).data));
     }
     function duelUserGuard(uid) {
@@ -755,11 +753,15 @@ service cloud.firestore {
         && n.reward_receipt == id && !exists(receiptPath(id))
         && getAfter(receiptPath(id)).data.winner == uid && getAfter(receiptPath(id)).data.prize == n.prize
         && stamped(n, 'finished_at') && stamped(n, 'validated_at') && n.prize is int && n.prize >= 0
-        && n.prize <= d.reward && (d.by_default == true
-          ? (myProg(d) < 0.2 ? n.prize == 0 : n.prize <= d.reward * (myProg(d) >= d.distance_km ? 1.0 : myProg(d) / d.distance_km))
-          : myProg(d) >= d.distance_km)
+        && duelPrizeLimit(d, myProg(d), n.prize)
         && (n.prize == 0 ? true : (getAfter(userDoc(uid)).data.last_duel_id == id
           && getAfter(userDoc(uid)).data.coins == get(userDoc(uid)).data.coins + n.prize));
+    }
+    function duelPrizeLimit(d, km, prize) {
+      return prize <= d.reward && (d.by_default == true
+        ? (km < __DUEL_minPrizeKm__ ? prize == 0
+          : prize <= __DUEL_forfeitMaxCoins__ && prize <= km * __DUEL_forfeitCoinsPerKm__)
+        : km >= d.distance_km);
     }
     function validatingChange(d, n, id) {
       return validationLive(d) && (n.status == 'validating' ? finalReportOk(d, n)

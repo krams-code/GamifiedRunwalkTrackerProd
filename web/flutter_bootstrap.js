@@ -8,7 +8,9 @@ _flutter.loader.load({
   config: flutterConfig,
   onEntrypointLoaded: async function (initializer) {
     try {
+      if (window.hakbangStartupStopped) return;
       const app = await initializer.initializeEngine(flutterConfig);
+      if (window.hakbangStartupStopped) return;
       await app.runApp();
     } catch (error) {
       console.error('HakbangHero startup could not complete.', error);

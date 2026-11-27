@@ -35,8 +35,10 @@ abstract final class LegalConsent {
       data?['privacy_version'] == LegalDocuments.privacy.version &&
       data?['accepted_at'] is Timestamp;
 
-  static Future<bool> hasAccepted(String uid, {FirebaseFirestore? firestore}) async {
-    final doc = await ref(uid, firestore: firestore).get()
+  static Future<bool> hasAccepted(String uid, {FirebaseFirestore? firestore,
+      bool requireServer = false}) async {
+    final doc = await ref(uid, firestore: firestore).get(requireServer
+        ? const GetOptions(source: Source.server) : const GetOptions())
         .timeout(const Duration(seconds: 8));
     if (doc.metadata.hasPendingWrites) {
       throw StateError('Your document acceptance is still being saved. Please retry.');

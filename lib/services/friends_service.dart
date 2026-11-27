@@ -427,15 +427,18 @@ class FriendsService {
     await batch.commit();
   }
 
-  static const double minPrizeKm = 0.2;
+  static const double minPrizeKm = DuelPolicy.minPrizeKm;
   static const int duelPrizesPerDay = 3;
 
   static int prizeFor(Map<String, dynamic> d, double myKm, {required bool finished}) {
     final reward = (d['reward'] as num?)?.toInt() ?? 0;
-    if (finished) return reward;
     final dist = (d['distance_km'] as num?)?.toDouble() ?? 1;
-    if (myKm < minPrizeKm || dist <= 0) return 0;
-    return (reward * (myKm / dist).clamp(0.0, 1.0)).floor();
+    if (!myKm.isFinite || myKm < minPrizeKm || dist <= 0 || reward <= 0) return 0;
+    if (finished) return myKm >= dist ? reward : 0;
+    // A forfeit is not a completed race: give only a small distance allowance.
+    return (myKm * DuelPolicy.forfeitCoinsPerKm)
+        .floor()
+        .clamp(0, reward < DuelPolicy.forfeitMaxCoins ? reward : DuelPolicy.forfeitMaxCoins);
   }
 
   static Future<void> _payWin(Transaction txn, DocumentSnapshot<Map<String, dynamic>> ch,

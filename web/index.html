@@ -37,17 +37,31 @@
     <p>HAKBANGHERO</p>
     <p id="bootstrap-message">Loading your adventure...</p>
     <button id="bootstrap-retry" hidden onclick="location.reload()" style="padding:12px 24px;background:#00FF41;color:#060C06;border:0;border-radius:12px;font:700 16px sans-serif">RETRY</button>
+    <button id="bootstrap-exit" hidden onclick="window.hakbangExitStartup()" style="margin-top:12px;padding:12px 24px;background:#2F3640;color:white;border:0;border-radius:12px;font:700 16px sans-serif">EXIT</button>
   </div>
   <script>
     window.hakbangStartupError = function () {
       const message = document.getElementById('bootstrap-message');
-      if (!message) return;
-      message.textContent = 'Could not start the app. Check your connection and retry.';
+      if (!message || window.hakbangStartupExited) return;
+      window.hakbangStartupStopped = true;
+      clearTimeout(startupTimer);
+      document.getElementById('bootstrap-status').style.zIndex = '2147483647';
+      message.textContent = 'Loading stopped. Check your connection and tap Retry.';
       document.getElementById('bootstrap-retry').hidden = false;
+      document.getElementById('bootstrap-exit').hidden = false;
+    };
+    window.hakbangExitStartup = function () {
+      window.hakbangStartupStopped = true;
+      window.hakbangStartupExited = true;
+      clearTimeout(startupTimer);
+      document.getElementById('bootstrap-message').textContent =
+        'Startup stopped. You can close this tab or tap Retry when ready.';
+      document.getElementById('bootstrap-exit').hidden = true;
     };
     const startupTimer = setTimeout(window.hakbangStartupError, 20000);
     window.addEventListener('flutter-first-frame', function () {
       clearTimeout(startupTimer);
+      if (window.hakbangStartupStopped) return;
       document.getElementById('bootstrap-status').remove();
     }, { once: true });
   </script>
@@ -71,16 +85,20 @@
             new URL(worker.scriptURL).pathname.endsWith('/flutter_service_worker.js');
           const controlled = isFlutterWorker(navigator.serviceWorker.controller);
           const registrations = await navigator.serviceWorker.getRegistrations();
+          if (window.hakbangStartupStopped) return;
           for (const registration of registrations) {
+            if (window.hakbangStartupStopped) return;
             if (isFlutterWorker(registration.active) || isFlutterWorker(registration.waiting) ||
                 isFlutterWorker(registration.installing)) await registration.unregister();
           }
+          if (window.hakbangStartupStopped) return;
           if (controlled) { location.reload(); return; }
         }
       } catch (error) {
         console.warn('Could not retire the previous app cache.', error);
       }
       const script = document.createElement('script');
+      if (window.hakbangStartupStopped) return;
       script.src = 'flutter_bootstrap.js';
       script.onerror = window.hakbangStartupError;
       document.body.appendChild(script);

@@ -12,6 +12,7 @@ import 'package:hakbanghero/models/badge_definitions.dart';
 
 import '../../state/evolution_state.dart';
 import '../../state/user_doc.dart';
+import '../../models/run_mode.dart';
 import '../../utils/player_stats.dart';
 import '../../utils/xp_milestones.dart';
 import '../../widgets/avatar_layer_stack.dart' show kSpriteWidth, kSpriteHeight;
@@ -217,6 +218,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _expRail(lv),
               const SizedBox(height: 14),
               _currencyRow(),
+              const SizedBox(height: 14),
+              Block(
+                color: Rb.panel,
+                edge: Rb.goldEdge,
+                depth: 4,
+                padding: const EdgeInsets.all(12),
+                child: BlockText(
+                  '${RunMode.collectedStars(_user['stage_records'])} COLLECTED STARS',
+                  size: 16, stroke: 2, color: Rb.gold,
+                  align: TextAlign.center,
+                ),
+              ),
               const SizedBox(height: 14),
               _badgesCard(fit),
               const SizedBox(height: 14),

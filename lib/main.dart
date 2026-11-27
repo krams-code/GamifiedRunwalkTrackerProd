@@ -11,7 +11,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/character/character_creation_screen.dart';
 import 'screens/main_shell.dart';
-import 'state/user_doc.dart';
 import 'screens/startup_screen.dart';
 import 'firebase_options.dart';
 import 'services/private_data.dart';
@@ -35,8 +34,16 @@ class _FirebaseStartup extends StatefulWidget {
 }
 
 class _FirebaseStartupState extends State<_FirebaseStartup> {
-  late Future<void> _startup = _initialize();
+  bool _exited = false;
+  late Future<void> _startup = _start();
   Future<FirebaseApp>? _firebase;
+
+  Future<void> _start() {
+    final future = _initialize();
+    // A retry can fail before the next frame attaches FutureBuilder.
+    future.ignore();
+    return future;
+  }
 
   Future<void> _initialize() async {
     _firebase ??= Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)
@@ -44,7 +51,7 @@ class _FirebaseStartupState extends State<_FirebaseStartup> {
       _firebase = null;
       Error.throwWithStackTrace(error, stack);
     });
-    await _firebase!.timeout(const Duration(seconds: 20));
+    await _firebase!.timeout(const Duration(seconds: 12));
     if (kIsWeb) {
       // Keep data + not-yet-sent writes on the device (IndexedDB), so a run
       // finished on weak signal still uploads after a reload.
@@ -67,7 +74,12 @@ class _FirebaseStartupState extends State<_FirebaseStartup> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<void>(
+  Widget build(BuildContext context) => _exited
+      ? MaterialApp(home: StartupStoppedView(onRetry: () => setState(() {
+          _exited = false;
+          _startup = _start();
+        })))
+      : FutureBuilder<void>(
     future: _startup,
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.done &&
@@ -81,9 +93,11 @@ class _FirebaseStartupState extends State<_FirebaseStartup> {
               ? 'COULD NOT CONNECT. CHECK YOUR NETWORK.'
               : 'STARTING...',
           failed: snapshot.hasError,
-          stuck: snapshot.hasError,
+          onExit: () => setState(() => _exited = true),
           onRetry: snapshot.hasError
-              ? () => setState(() => _startup = _initialize())
+              ? () => setState(() {
+                  _startup = _start();
+                })
               : null,
         ),
       );
@@ -196,19 +210,29 @@ class _AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<_AuthGate> {
+  bool _exited = false;
   late Stream<User?> _auth = _watch().distinct((a, b) => a?.uid == b?.uid);
 
   Stream<User?> _watch() async* {
     final auth = FirebaseAuth.instance;
     yield await auth
         .authStateChanges()
-        .timeout(const Duration(seconds: 20))
+        .timeout(const Duration(seconds: 12))
         .first;
-    yield* auth.authStateChanges();
+    // A stream error ends this attempt; later auth events cannot clear it.
+    await for (final user in auth.authStateChanges()) {
+      yield user;
+    }
   }
+
+  void _retry() => setState(() {
+    _exited = false;
+    _auth = _watch().distinct((a, b) => a?.uid == b?.uid);
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (_exited) return StartupStoppedView(onRetry: _retry);
     return StreamBuilder<User?>(
       stream: _auth,
       builder: (context, snapshot) => ValueListenableBuilder<bool>(
@@ -220,10 +244,8 @@ class _AuthGateState extends State<_AuthGate> {
               progress: 0.03,
               status: 'COULD NOT RESTORE SIGN-IN',
               failed: true,
-              stuck: true,
-              onRetry: () => setState(() {
-                _auth = _watch().distinct((a, b) => a?.uid == b?.uid);
-              }),
+              onRetry: _retry,
+              onExit: () => setState(() => _exited = true),
             );
           }
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -234,11 +256,9 @@ class _AuthGateState extends State<_AuthGate> {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               duelNavigatorKey.currentState?.popUntil((route) => route.isFirst);
             });
-            // loading screen (profile, hero art, icons, effects), then the app
-            return StartupGate(
+            return ProfileCompletionGate(
               key: ValueKey(user.uid),
               uid: user.uid,
-              child: const ProfileCompletionGate(),
             );
           }
           return const _SilentLogin();
@@ -249,76 +269,68 @@ class _AuthGateState extends State<_AuthGate> {
 }
 
 /// Both sign-in methods and app restarts use the same required profile check.
+typedef _StartupProfile = ({Map<String, dynamic> profile, bool needsConsent});
+
 class ProfileCompletionGate extends StatefulWidget {
-  const ProfileCompletionGate({super.key});
+  const ProfileCompletionGate({super.key, required this.uid});
+  final String uid;
 
   @override
   State<ProfileCompletionGate> createState() => _ProfileCompletionGateState();
 }
 
 class _ProfileCompletionGateState extends State<ProfileCompletionGate> {
-  late Future<Map<String, dynamic>> _profile;
-  bool _needsConsent = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _profile = _read();
-  }
-
-  Future<Map<String, dynamic>> _read() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) throw StateError('Please sign in again.');
-    final user = FirebaseAuth.instance.currentUser!;
-    final document = await UserDoc.instance.stream.first.timeout(
+  int _profileVersion = 0;
+  Future<_StartupProfile> _read(StartupAttempt attempt) async {
+    attempt.check();
+    final uid = widget.uid;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.uid != uid) throw StateError('Please sign in again.');
+    // Cached data alone must not silently pass an offline startup check.
+    final document = await FirebaseFirestore.instance.collection('users').doc(uid)
+        .get(const GetOptions(source: Source.server)).timeout(
       const Duration(seconds: 8),
     );
+    attempt.check();
     if (!document.exists) {
       await GoogleAuth.ensureUserDoc(
         user,
         user.displayName ?? 'Hero',
       ).timeout(const Duration(seconds: 20));
+      attempt.check();
     }
-    final profile = await PrivateData.readProfile(uid);
-    _needsConsent =
+    final profile = await PrivateData.readProfile(uid,
+      publicDocument: document.exists ? document : null,
+      options: const GetOptions(source: Source.server),
+      checkActive: attempt.check);
+    attempt.check();
+    final needsConsent =
         LegalConsent.requiredFor(profile) &&
-        !await LegalConsent.hasAccepted(uid);
-    return profile;
+        !await LegalConsent.hasAccepted(uid, requireServer: true);
+    attempt.check();
+    return (profile: profile, needsConsent: needsConsent);
   }
 
   @override
   Widget build(BuildContext context) {
     // Keep this decision stable while onboarding saves its batch. A local
     // pending-write event must not remove the form before the server answers.
-    return FutureBuilder<Map<String, dynamic>>(
-      future: _profile,
-      builder: (context, profile) {
-        if (profile.connectionState != ConnectionState.done) {
-          return const StartupView(
-            status: 'LOADING YOUR PROFILE...',
-            progress: 0.5,
-          );
-        }
-        if (profile.hasError) {
-          return StartupView(
-            status: 'COULD NOT LOAD YOUR PROFILE',
-            progress: 0.5,
-            failed: true,
-            stuck: true,
-            onRetry: () => setState(() => _profile = _read()),
-          );
-        }
-        if (_needsConsent) {
+    return StartupGate<_StartupProfile>(
+      key: ValueKey(_profileVersion),
+      uid: widget.uid,
+      load: _read,
+      builder: (context, loaded) {
+        if (loaded.needsConsent) {
           return LegalConsentScreen(
             onAccepted: () {
-              setState(() => _profile = _read());
+              setState(() => _profileVersion++);
             },
           );
         }
-        if (!PrivateData.profileComplete(profile.data!)) {
+        if (!PrivateData.profileComplete(loaded.profile)) {
           return CharacterCreationScreen(
             onCompleted: () {
-              setState(() => _profile = _read());
+              setState(() => _profileVersion++);
             },
           );
         }

@@ -10,6 +10,9 @@ abstract final class DuelPolicy {
   static const int validationSeconds = 90;
   static const int presenceSeconds = 150;
   static const int cooldownSeconds = 3600;
+  static const double minPrizeKm = 0.2;
+  static const int forfeitCoinsPerKm = 10;
+  static const int forfeitMaxCoins = 20;
   static const double trackingAccuracyM = 50;
   static const double trackingSpeedKmh = 28;
   static const double progressSpeedKmh = 25;

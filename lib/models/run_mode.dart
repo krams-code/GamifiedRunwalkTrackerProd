@@ -86,6 +86,12 @@ class RunMode {
     return n;
   }
 
+  /// Best stars collected from ranks and cleared distance trials, counted once
+  /// per mode. Campaign unlocks still use [totalStars] (the nine rank stars).
+  static int collectedStars(Object? records) =>
+      [...kStageModes, ...kTrialModes].fold(0, (sum, mode) =>
+          sum + starsIn(records, mode.id).clamp(0, mode.isTrial ? 1 : 3));
+
   /// Is [m] open? Only Novice is always open; Vanguard and Slayer need the
   /// rank before them cleared, and Endless needs Novice cleared once.
   static bool isUnlocked(RunMode m, Object? records) {
