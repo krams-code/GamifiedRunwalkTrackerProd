@@ -18,7 +18,12 @@ class UnlockReq {
   final double? fraction;
   final bool done;
 
-  const UnlockReq(this.text, {this.progress, this.fraction, required this.done});
+  const UnlockReq(
+    this.text, {
+    this.progress,
+    this.fraction,
+    required this.done,
+  });
 }
 
 /// Turns an [UnlockRule] into readable lines for the player's current
@@ -26,29 +31,46 @@ class UnlockReq {
 List<UnlockReq> unlockReqs(UnlockRule r, HeroProgress p) {
   final out = <UnlockReq>[];
   if (r.level > 1) {
-    out.add(UnlockReq('Reach LEVEL ${r.level}',
+    out.add(
+      UnlockReq(
+        'Reach LEVEL ${r.level}',
         progress: 'LV ${p.level} / ${r.level}',
         fraction: (p.level / r.level).clamp(0.0, 1.0),
-        done: p.level >= r.level));
+        done: p.level >= r.level,
+      ),
+    );
   }
   if (r.km > 0) {
-    out.add(UnlockReq('Run ${r.km.toStringAsFixed(0)} km in total',
+    out.add(
+      UnlockReq(
+        'Run ${r.km.toStringAsFixed(0)} km in total',
         progress:
             '${p.totalKm.toStringAsFixed(1)} / ${r.km.toStringAsFixed(0)} km',
         fraction: (p.totalKm / r.km).clamp(0.0, 1.0),
-        done: p.totalKm >= r.km));
+        done: p.totalKm >= r.km,
+      ),
+    );
   }
   final s = r.stageId;
   if (s != null) {
     final m = RunMode.byId(s);
-    out.add(UnlockReq('Clear ${m?.name ?? 'the rank'}',
-        progress: p.cleared(s) ? 'CLEARED' : 'NOT YET', done: p.cleared(s)));
+    out.add(
+      UnlockReq(
+        'Clear ${m?.name ?? 'the rank'}',
+        progress: p.cleared(s) ? 'CLEARED' : 'NOT YET',
+        done: p.cleared(s),
+      ),
+    );
   }
   if (r.stars > 0) {
-    out.add(UnlockReq('Collect ${r.stars} stars',
+    out.add(
+      UnlockReq(
+        'Collect ${r.stars} stars',
         progress: '${p.totalStars} / ${r.stars} ⭐',
         fraction: (p.totalStars / r.stars).clamp(0.0, 1.0),
-        done: p.totalStars >= r.stars));
+        done: p.totalStars >= r.stars,
+      ),
+    );
   }
   return out;
 }
@@ -56,7 +78,7 @@ List<UnlockReq> unlockReqs(UnlockRule r, HeroProgress p) {
 /// A friendly "where to do it" line for the first unmet goal.
 String? unlockTip(UnlockRule r, HeroProgress p) {
   if (r.level > 1 && p.level < r.level) {
-    return 'Every run earns XP. Longer and faster runs earn more!';
+    return 'Every valid kilometer earns 100 XP. First clears and challenges add small XP bonuses.';
   }
   if (r.km > 0 && p.totalKm < r.km) {
     return 'All the distance you run counts, in any mode.';
@@ -137,26 +159,29 @@ Future<void> showInfoSheet(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(children: [
-                Block(
-                  color: const Color(0xFFCBD5E1),
-                  edge: Rb.slateEdge,
-                  depth: 4,
-                  radius: 14,
-                  padding: const EdgeInsets.all(4),
-                  child: SizedBox(width: 70, height: 90, child: art),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: BlockText(title, size: 19, stroke: 4.5),
-                ),
-              ]),
+              Row(
+                children: [
+                  Block(
+                    color: const Color(0xFFCBD5E1),
+                    edge: Rb.slateEdge,
+                    depth: 4,
+                    radius: 14,
+                    padding: const EdgeInsets.all(4),
+                    child: SizedBox(width: 70, height: 90, child: art),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: BlockText(title, size: 19, stroke: 4.5)),
+                ],
+              ),
               const SizedBox(height: 12),
-              Text(message,
-                  style: const TextStyle(
-                      color: Color(0xFF1F2327),
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800)),
+              Text(
+                message,
+                style: const TextStyle(
+                  color: Color(0xFF1F2327),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               const SizedBox(height: 14),
               if (actionLabel != null && onAction != null) ...[
                 PressBlock(
@@ -172,7 +197,8 @@ Future<void> showInfoSheet(
                   child: SizedBox(
                     width: double.infinity,
                     child: Center(
-                        child: BlockText(actionLabel, size: 16, stroke: 4)),
+                      child: BlockText(actionLabel, size: 16, stroke: 4),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -188,7 +214,8 @@ Future<void> showInfoSheet(
                 child: SizedBox(
                   width: double.infinity,
                   child: Center(
-                      child: BlockText(closeLabel, size: 16, stroke: 4)),
+                    child: BlockText(closeLabel, size: 16, stroke: 4),
+                  ),
                 ),
               ),
             ],
@@ -211,21 +238,21 @@ Future<void> showModeLockedSheet(
   final what = need == null
       ? 'Open from the start'
       : need.isTrial
-          ? 'Clear the ${trialTimeLabel(need)} ${trialGroupLabel(need)} trial'
-          : 'Clear ${need.name}';
+      ? 'Clear the ${trialTimeLabel(need)} ${trialGroupLabel(need)} trial'
+      : 'Clear ${need.name}';
   final how = need == null
       ? null
       : need.isTrial
-          ? 'Finish that distance inside its time goal to open this one.'
-          : 'Open RUN, then GOAL MODE, and clear ${need.name} to open this.';
+      ? 'Finish that distance inside its time goal to open this one.'
+      : 'Open RUN, then GOAL MODE, and clear ${need.name} to open this.';
   return showUnlockSheet(
     context,
     title: m.name,
     kind: m.isTrial
         ? 'DISTANCE TRIAL'
         : m.isStage
-            ? 'STAGE RANK'
-            : 'RUN MODE',
+        ? 'STAGE RANK'
+        : 'RUN MODE',
     art: art ?? _ModeArt(m),
     reqs: [UnlockReq(what, progress: done ? 'CLEARED' : 'NOT YET', done: done)],
     tip: how,
@@ -322,7 +349,9 @@ class _UnlockSheet extends StatelessWidget {
                         child: ColorFiltered(
                           colorFilter: allDone
                               ? const ColorFilter.mode(
-                                  Colors.transparent, BlendMode.dst)
+                                  Colors.transparent,
+                                  BlendMode.dst,
+                                )
                               : const ColorFilter.matrix(<double>[
                                   0.45, 0.45, 0.45, 0, 0, //
                                   0.45, 0.45, 0.45, 0, 0,
@@ -349,17 +378,20 @@ class _UnlockSheet extends StatelessWidget {
                             depth: 3,
                             radius: 8,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             child: BlockText(kind, size: 10.5, stroke: 3),
                           ),
                           const SizedBox(height: 6),
                           BlockText(
-                              allDone ? '✅ READY!' : '\u{1F512} LOCKED',
-                              size: 13,
-                              stroke: 3.5,
-                              color: allDone
-                                  ? const Color(0xFF7CFFB0)
-                                  : const Color(0xFFFFD21F)),
+                            allDone ? '✅ READY!' : '\u{1F512} LOCKED',
+                            size: 13,
+                            stroke: 3.5,
+                            color: allDone
+                                ? const Color(0xFF7CFFB0)
+                                : const Color(0xFFFFD21F),
+                          ),
                         ],
                       ),
                     ),
@@ -375,11 +407,14 @@ class _UnlockSheet extends StatelessWidget {
                 if (priceLabel != null) _priceRow(),
                 if (tip != null) ...[
                   const SizedBox(height: 6),
-                  EmojiText('\u{1F4A1} $tip',
-                      style: const TextStyle(
-                          color: Color(0xFF1F2327),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800)),
+                  EmojiText(
+                    '\u{1F4A1} $tip',
+                    style: const TextStyle(
+                      color: Color(0xFF1F2327),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 14),
                 if (canBuy && onBuy != null) ...[
@@ -396,8 +431,12 @@ class _UnlockSheet extends StatelessWidget {
                     child: SizedBox(
                       width: double.infinity,
                       child: Center(
-                          child: BlockText('BUY ${priceLabel ?? ''}',
-                              size: 17, stroke: 4)),
+                        child: BlockText(
+                          'BUY ${priceLabel ?? ''}',
+                          size: 17,
+                          stroke: 4,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -412,7 +451,9 @@ class _UnlockSheet extends StatelessWidget {
                   onTap: () => Navigator.of(context).maybePop(),
                   child: const SizedBox(
                     width: double.infinity,
-                    child: Center(child: BlockText('GOT IT', size: 17, stroke: 4)),
+                    child: Center(
+                      child: BlockText('GOT IT', size: 17, stroke: 4),
+                    ),
                   ),
                 ),
               ],
@@ -434,7 +475,10 @@ class _UnlockSheet extends StatelessWidget {
         children: [
           Row(
             children: [
-              EmojiText(r.done ? '✅' : '\u2B1C', style: const TextStyle(fontSize: 16)),
+              EmojiText(
+                r.done ? '✅' : '\u2B1C',
+                style: const TextStyle(fontSize: 16),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Align(
@@ -447,10 +491,14 @@ class _UnlockSheet extends StatelessWidget {
               ),
               if (r.progress != null) ...[
                 const SizedBox(width: 8),
-                BlockText(r.progress!,
-                    size: 11.5,
-                    stroke: 3,
-                    color: r.done ? const Color(0xFF7CFFB0) : const Color(0xFFFFD21F)),
+                BlockText(
+                  r.progress!,
+                  size: 11.5,
+                  stroke: 3,
+                  color: r.done
+                      ? const Color(0xFF7CFFB0)
+                      : const Color(0xFFFFD21F),
+                ),
               ],
             ],
           ),
@@ -462,8 +510,7 @@ class _UnlockSheet extends StatelessWidget {
                 value: r.fraction,
                 minHeight: 8,
                 backgroundColor: Rb.track,
-                valueColor: AlwaysStoppedAnimation(
-                    r.done ? Rb.neon : Rb.gold),
+                valueColor: AlwaysStoppedAnimation(r.done ? Rb.neon : Rb.gold),
               ),
             ),
           ],
@@ -489,23 +536,27 @@ class _UnlockSheet extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: BlockText(
-                    reqs.isEmpty
-                        ? 'Buy it for $priceLabel'
-                        : 'Then buy it for $priceLabel',
-                    size: 13.5,
-                    stroke: 3.5),
+                  reqs.isEmpty
+                      ? 'Buy it for $priceLabel'
+                      : 'Then buy it for $priceLabel',
+                  size: 13.5,
+                  stroke: 3.5,
+                ),
               ),
             ),
           ),
           if (youHave != null)
-            BlockText(youHave!,
-                size: 11.5, stroke: 3, color: const Color(0xFFD7DADD)),
+            BlockText(
+              youHave!,
+              size: 11.5,
+              stroke: 3,
+              color: const Color(0xFFD7DADD),
+            ),
         ],
       ),
     );
   }
 }
-
 
 /// "Are you sure?" pop-up: CONFIRM runs [onConfirm], CANCEL just closes.
 Future<void> showConfirmSheet(
@@ -538,20 +589,26 @@ Future<void> showNeedMoreSheet(
 }) {
   final reqs = <UnlockReq>[
     if (needCoins > 0)
-      UnlockReq('Get $needCoins \u{1FA99} coins',
-          progress: '$haveCoins / $needCoins',
-          fraction: (haveCoins / needCoins).clamp(0.0, 1.0),
-          done: haveCoins >= needCoins),
+      UnlockReq(
+        'Get $needCoins \u{1FA99} coins',
+        progress: '$haveCoins / $needCoins',
+        fraction: (haveCoins / needCoins).clamp(0.0, 1.0),
+        done: haveCoins >= needCoins,
+      ),
   ];
   return showUnlockSheet(
     context,
     title: what,
     kind: 'NOT ENOUGH COINS',
-    art: art ??
-        const Center(child: EmojiText('\u{1FA99}', style: TextStyle(fontSize: 54))),
+    art:
+        art ??
+        const Center(
+          child: EmojiText('\u{1FA99}', style: TextStyle(fontSize: 54)),
+        ),
     reqs: reqs,
-    tip: 'Coins come from every run, daily quests, rank clears and stars, '
-        'streak rewards and the weekly goal. The more you run, the more you earn!',
+    tip:
+        'Earn 10 coins per valid kilometer, plus small daily, weekly and duel '
+        'bonuses. Stars and activity milestones unlock special equipment.',
     accent: Rb.orange,
     accentEdge: Rb.orangeEdge,
   );

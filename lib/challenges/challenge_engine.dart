@@ -1,3 +1,4 @@
+import '../utils/rewards.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -60,8 +61,8 @@ class ChallengeConfig {
     this.sprintMinElapsedSeconds = 300,
     this.sprintTargetMeters = 300,
     this.sprintSeconds = 20,
-    this.sprintBonusXp = 50,
-    this.sprintBonusCoins = 50,
+    this.sprintBonusXp = RunRewards.challengeXp,
+    this.sprintBonusCoins = 0,
     this.sprintChancePerSecond = 1 / 90, // ~90 s on average after minute 5
     this.sprintMaxPerRun = 1,
     this.paceTriggerKm = 2.0,
@@ -94,13 +95,13 @@ class ChallengeRecord {
   });
 
   Map<String, dynamic> toMap() => {
-        'kind': kind.name,
-        'success': success,
-        'bonusXp': bonusXp,
-        'bonusCoins': bonusCoins,
-        'lootChest': lootChest,
-        'atSeconds': atElapsedSeconds,
-      };
+    'kind': kind.name,
+    'success': success,
+    'bonusXp': bonusXp,
+    'bonusCoins': bonusCoins,
+    'lootChest': lootChest,
+    'atSeconds': atElapsedSeconds,
+  };
 }
 
 class ChallengeEngine extends ChangeNotifier {
@@ -306,7 +307,8 @@ class ChallengeEngine extends ChangeNotifier {
     }
 
     // Sprint Blitz: random, once 5 min have been run.
-    final eligible = _sprintsFired < config.sprintMaxPerRun &&
+    final eligible =
+        _sprintsFired < config.sprintMaxPerRun &&
         elapsed >= config.sprintMinElapsedSeconds &&
         moving;
     if (!eligible) {
@@ -359,9 +361,7 @@ class ChallengeEngine extends ChangeNotifier {
     final record = ChallengeRecord(
       kind: kind,
       success: success,
-      bonusXp: success && kind == ChallengeKind.sprintBlitz
-          ? config.sprintBonusXp
-          : 0,
+      bonusXp: success ? RunRewards.challengeXp : 0,
       bonusCoins: success && kind == ChallengeKind.sprintBlitz
           ? config.sprintBonusCoins
           : 0,
@@ -373,10 +373,12 @@ class ChallengeEngine extends ChangeNotifier {
     _resultSerial++;
     _kind = null;
     _creditedKm = 0;
-    onEvent?.call(ChallengeEvent(
-      success ? ChallengeEventType.succeeded : ChallengeEventType.failed,
-      kind,
-    ));
+    onEvent?.call(
+      ChallengeEvent(
+        success ? ChallengeEventType.succeeded : ChallengeEventType.failed,
+        kind,
+      ),
+    );
     notifyListeners();
   }
 }

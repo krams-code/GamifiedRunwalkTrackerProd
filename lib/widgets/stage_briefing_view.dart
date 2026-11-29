@@ -79,7 +79,7 @@ class StageBriefingView extends StatelessWidget {
           const SizedBox(height: 6),
           BlockText(
             stars == 0
-                ? 'FIRST CLEAR BONUS: +${mode.firstClearCoins} \u{1FA99}   \u2022   opens the next time goal'
+                ? 'FIRST CLEAR BONUS: +${mode.firstClearXp} XP   \u2022   opens the next time goal'
                 : 'CLEARED${best == null ? '' : '   \u2022   BEST ${_hms(best)}'}',
             size: 10.5,
             stroke: 3,
@@ -147,25 +147,38 @@ class StageBriefingView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           BlockText(
-                              mode.isTrial ? 'TRIAL BRIEFING' : 'STAGE BRIEFING',
-                              size: 11,
-                              stroke: 3,
-                              color: const Color(0xFFFFD21F)),
+                            mode.isTrial ? 'TRIAL BRIEFING' : 'STAGE BRIEFING',
+                            size: 11,
+                            stroke: 3,
+                            color: const Color(0xFFFFD21F),
+                          ),
                           const SizedBox(height: 2),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: BlockText('${mode.emoji} ${mode.name}', size: 26, stroke: 6),
+                            child: BlockText(
+                              '${mode.emoji} ${mode.name}',
+                              size: 26,
+                              stroke: 6,
+                            ),
                           ),
-                          BlockText(mode.mapName.toUpperCase(), size: 13, stroke: 3.5),
+                          BlockText(
+                            mode.mapName.toUpperCase(),
+                            size: 13,
+                            stroke: 3.5,
+                          ),
                           const SizedBox(height: 4),
                           BlockText(
                             mode.isTrial
-                                ? (stars > 0 ? '\u2714 CLEARED' : 'NOT CLEARED YET')
+                                ? (stars > 0
+                                      ? '\u2714 CLEARED'
+                                      : 'NOT CLEARED YET')
                                 : '★' * stars + '☆' * (3 - stars),
                             size: 22,
                             stroke: 4,
-                            color: stars > 0 ? const Color(0xFFFFD21F) : const Color(0xFFB8BDC4),
+                            color: stars > 0
+                                ? const Color(0xFFFFD21F)
+                                : const Color(0xFFB8BDC4),
                           ),
                         ],
                       ),
@@ -180,7 +193,11 @@ class StageBriefingView extends StatelessWidget {
           // ── mission numbers ──
           Row(
             children: [
-              _stat('\u{1F3AF}', 'TARGET', '${mode.targetKm!.toStringAsFixed(1)} KM'),
+              _stat(
+                '\u{1F3AF}',
+                'TARGET',
+                '${mode.targetKm!.toStringAsFixed(1)} KM',
+              ),
               _stat('⏱', 'CLOCK', '${mode.clockMinutes} MIN'),
               _stat('\u{1FA99}', 'REWARDS', mode.multLabel),
             ],
@@ -189,8 +206,12 @@ class StageBriefingView extends StatelessWidget {
 
           // ── event warning ──
           Block(
-            color: mode.events == EventPlan.none ? Rb.panel : const Color(0xFF7A2A12),
-            edge: mode.events == EventPlan.none ? Rb.panelEdge : const Color(0xFF3A1206),
+            color: mode.events == EventPlan.none
+                ? Rb.panel
+                : const Color(0xFF7A2A12),
+            edge: mode.events == EventPlan.none
+                ? Rb.panelEdge
+                : const Color(0xFF3A1206),
             depth: 5,
             radius: 14,
             padding: const EdgeInsets.all(12),
@@ -198,21 +219,28 @@ class StageBriefingView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 BlockText(
-                  mode.events == EventPlan.none ? 'WHAT TO EXPECT' : '⚠️ HEADS UP',
+                  mode.events == EventPlan.none
+                      ? 'WHAT TO EXPECT'
+                      : '⚠️ HEADS UP',
                   size: 13,
                   stroke: 3.5,
-                  color: mode.events == EventPlan.none ? Colors.white : const Color(0xFFFFD21F),
+                  color: mode.events == EventPlan.none
+                      ? Colors.white
+                      : const Color(0xFFFFD21F),
                 ),
                 const SizedBox(height: 6),
                 for (final w in mode.briefingWarnings)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(w,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            height: 1.3,
-                            fontWeight: FontWeight.w800)),
+                    child: Text(
+                      w,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        height: 1.3,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -220,32 +248,39 @@ class StageBriefingView extends StatelessWidget {
           const SizedBox(height: 14),
 
           // ── star goals (trials have one clear goal instead) ──
-          if (mode.isTrial) _trialGoal(stars, best) else Block(
-            color: Rb.slate,
-            edge: Rb.slateEdge,
-            depth: 5,
-            radius: 14,
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const BlockText('STAR GOALS', size: 13, stroke: 3.5),
-                const SizedBox(height: 8),
-                _goal(1, stars, 'Reach ${mode.targetKm!.toStringAsFixed(1)} KM before the clock ends'),
-                _goal(2, stars, 'Clear it in under ${mode.starGoalLabel(2)}'),
-                _goal(3, stars, 'Clear it in under ${mode.starGoalLabel(3)}'),
-                const SizedBox(height: 6),
-                BlockText(
-                  stars == 0
-                      ? 'FIRST CLEAR BONUS: +${mode.firstClearCoins} \u{1FA99}   •   EACH NEW STAR: +${RunMode.starCoins} \u{1FA99}'
-                      : 'EACH NEW STAR: +${RunMode.starCoins} \u{1FA99}${best == null ? '' : '   •   BEST ${_mmss(best)}'}',
-                  size: 10.5,
-                  stroke: 3,
-                  color: Rb.neon,
-                ),
-              ],
+          if (mode.isTrial)
+            _trialGoal(stars, best)
+          else
+            Block(
+              color: Rb.slate,
+              edge: Rb.slateEdge,
+              depth: 5,
+              radius: 14,
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const BlockText('STAR GOALS', size: 13, stroke: 3.5),
+                  const SizedBox(height: 8),
+                  _goal(
+                    1,
+                    stars,
+                    'Reach ${mode.targetKm!.toStringAsFixed(1)} KM before the clock ends',
+                  ),
+                  _goal(2, stars, 'Clear it in under ${mode.starGoalLabel(2)}'),
+                  _goal(3, stars, 'Clear it in under ${mode.starGoalLabel(3)}'),
+                  const SizedBox(height: 6),
+                  BlockText(
+                    stars == 0
+                        ? 'FIRST CLEAR BONUS: +${mode.firstClearXp} XP   •   STARS UNLOCK EQUIPMENT'
+                        : 'STARS UNLOCK EQUIPMENT${best == null ? '' : '   •   BEST ${_mmss(best)}'}',
+                    size: 10.5,
+                    stroke: 3,
+                    color: Rb.neon,
+                  ),
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 18),
 
           PressBlock(
@@ -255,7 +290,9 @@ class StageBriefingView extends StatelessWidget {
             radius: 18,
             padding: const EdgeInsets.symmetric(vertical: 20),
             onTap: onBegin,
-            child: const Center(child: BlockText('▶ BEGIN WARM-UP', size: 24, stroke: 5)),
+            child: const Center(
+              child: BlockText('▶ BEGIN WARM-UP', size: 24, stroke: 5),
+            ),
           ),
         ],
       ),
@@ -280,7 +317,12 @@ class StageBriefingView extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: BlockText(value, size: 18, stroke: 4),
               ),
-              BlockText(label, size: 9, stroke: 2.5, color: const Color(0xFFB8BDC4)),
+              BlockText(
+                label,
+                size: 9,
+                stroke: 2.5,
+                color: const Color(0xFFB8BDC4),
+              ),
             ],
           ),
         ),
@@ -294,17 +336,22 @@ class StageBriefingView extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          BlockText('★' * n,
-              size: 16,
-              stroke: 3.5,
-              color: done ? const Color(0xFFFFD21F) : const Color(0xFF8C929A)),
+          BlockText(
+            '★' * n,
+            size: 16,
+            stroke: 3.5,
+            color: done ? const Color(0xFFFFD21F) : const Color(0xFF8C929A),
+          ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text,
-                style: TextStyle(
-                    color: done ? Colors.white : const Color(0xFFD7DADD),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800)),
+            child: Text(
+              text,
+              style: TextStyle(
+                color: done ? Colors.white : const Color(0xFFD7DADD),
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
           if (done) const BlockText('✔', size: 14, stroke: 3, color: Rb.neon),
         ],

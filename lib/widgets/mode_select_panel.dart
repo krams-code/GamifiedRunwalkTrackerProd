@@ -20,8 +20,12 @@ import 'lottie_fx.dart';
 ///
 /// [firstRun] = the brand-new-hero version: opens straight on the rank list,
 /// can't be closed, and the only rank that can be picked is BEGINNER.
-Future<RunMode?> showModeSelectPanel(BuildContext context,
-    {Map<String, dynamic>? records, Object? seen, bool firstRun = false}) {
+Future<RunMode?> showModeSelectPanel(
+  BuildContext context, {
+  Map<String, dynamic>? records,
+  Object? seen,
+  bool firstRun = false,
+}) {
   return showGeneralDialog<RunMode>(
     context: context,
     barrierDismissible: !firstRun,
@@ -37,7 +41,10 @@ Future<RunMode?> showModeSelectPanel(BuildContext context,
       final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutBack);
       return FadeTransition(
         opacity: anim,
-        child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(curved), child: child),
+        child: ScaleTransition(
+          scale: Tween(begin: 0.85, end: 1.0).animate(curved),
+          child: child,
+        ),
       );
     },
   );
@@ -85,32 +92,34 @@ class _ModePanelState extends State<_ModePanel> {
       await FirebaseFirestore.instance.collection('users').doc(uid).update({
         'stage_seen': FieldValue.arrayUnion([m.id]),
       });
-    } catch (_) {/* the badge just shows once more */}
+    } catch (_) {
+      /* the badge just shows once more */
+    }
   }
 
   Widget _startHereBadge() => Transform.rotate(
-        angle: -0.08,
-        child: Block(
-          color: const Color(0xFF5ED67B),
-          edge: const Color(0xFF1A6B30),
-          depth: 3,
-          radius: 8,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          child: const BlockText('START HERE', size: 12, stroke: 3.5),
-        ),
-      );
+    angle: -0.08,
+    child: Block(
+      color: const Color(0xFF5ED67B),
+      edge: const Color(0xFF1A6B30),
+      depth: 3,
+      radius: 8,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: const BlockText('START HERE', size: 12, stroke: 3.5),
+    ),
+  );
 
   Widget _newBadge() => Transform.rotate(
-        angle: 0.1,
-        child: Block(
-          color: const Color(0xFFFFD21F),
-          edge: const Color(0xFF8A5A00),
-          depth: 3,
-          radius: 8,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          child: const BlockText('NEW!', size: 12, stroke: 3.5),
-        ),
-      );
+    angle: 0.1,
+    child: Block(
+      color: const Color(0xFFFFD21F),
+      edge: const Color(0xFF8A5A00),
+      depth: 3,
+      radius: 8,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: const BlockText('NEW!', size: 12, stroke: 3.5),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -140,10 +149,19 @@ class _ModePanelState extends State<_ModePanel> {
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 200),
                         child: _pickingRank
-                            ? KeyedSubtree(key: const ValueKey('ranks'), child: _ranks())
+                            ? KeyedSubtree(
+                                key: const ValueKey('ranks'),
+                                child: _ranks(),
+                              )
                             : _pickingTrial
-                                ? KeyedSubtree(key: const ValueKey('trials'), child: _trials())
-                                : KeyedSubtree(key: const ValueKey('menu'), child: _menu()),
+                            ? KeyedSubtree(
+                                key: const ValueKey('trials'),
+                                child: _trials(),
+                              )
+                            : KeyedSubtree(
+                                key: const ValueKey('menu'),
+                                child: _menu(),
+                              ),
                       ),
                     ),
                   ),
@@ -172,9 +190,14 @@ class _ModePanelState extends State<_ModePanel> {
               _pickingRank = false;
               _pickingTrial = false;
             }),
-            child: const EmojiText('◀',
-                style: TextStyle(
-                    color: Color(0xFF232527), fontSize: 16, fontWeight: FontWeight.w900)),
+            child: const EmojiText(
+              '◀',
+              style: TextStyle(
+                color: Color(0xFF232527),
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
           ),
           const SizedBox(width: 10),
         ],
@@ -183,15 +206,16 @@ class _ModePanelState extends State<_ModePanel> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: BlockText(
-                widget.firstRun
-                    ? 'CHOOSE YOUR FIRST MODE'
-                    : (_pickingRank
+              widget.firstRun
+                  ? 'CHOOSE YOUR FIRST MODE'
+                  : (_pickingRank
                         ? 'CHOOSE YOUR RANK'
                         : _pickingTrial
-                            ? 'DISTANCE TRIALS'
-                            : 'SELECT MODE'),
-                size: 21,
-                stroke: 5),
+                        ? 'DISTANCE TRIALS'
+                        : 'SELECT MODE'),
+              size: 21,
+              stroke: 5,
+            ),
           ),
         ),
         if (!widget.firstRun) ...[
@@ -239,14 +263,34 @@ class _ModePanelState extends State<_ModePanel> {
                   ? ColorFiltered(
                       // locked ranks show their map in grey
                       colorFilter: const ColorFilter.matrix(<double>[
-                        0.33, 0.33, 0.33, 0, 0,
-                        0.33, 0.33, 0.33, 0, 0,
-                        0.33, 0.33, 0.33, 0, 0,
-                        0, 0, 0, 1, 0,
+                        0.33,
+                        0.33,
+                        0.33,
+                        0,
+                        0,
+                        0.33,
+                        0.33,
+                        0.33,
+                        0,
+                        0,
+                        0.33,
+                        0.33,
+                        0.33,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        1,
+                        0,
                       ]),
                       child: Image.asset(asset, fit: BoxFit.cover),
                     )
-                  : Image.asset(asset, fit: BoxFit.cover, alignment: Alignment.center),
+                  : Image.asset(
+                      asset,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                    ),
             ),
             // scrim: darker at the bottom where the small text sits
             Positioned.fill(
@@ -266,7 +310,13 @@ class _ModePanelState extends State<_ModePanel> {
             if (burst)
               Positioned.fill(child: FxOnce(Fx.unlockBurst, fit: BoxFit.cover)),
             // thin colour bar keeps each rank's identity colour
-            Positioned(left: 0, right: 0, top: 0, height: 6, child: ColoredBox(color: color)),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: 6,
+              child: ColoredBox(color: color),
+            ),
             // full width, so the picture fills the whole card evenly
             SizedBox(
               width: double.infinity,
@@ -300,11 +350,19 @@ class _ModePanelState extends State<_ModePanel> {
             children: [
               const FittedBox(
                 fit: BoxFit.scaleDown,
-                child: BlockText('\u2694\uFE0F GOAL MODE', size: 24, stroke: 5.5),
+                child: BlockText(
+                  '\u2694\uFE0F GOAL MODE',
+                  size: 24,
+                  stroke: 5.5,
+                ),
               ),
               const SizedBox(height: 4),
-              const BlockText('THE MAIN CAMPAIGN',
-                  size: 11, stroke: 3, color: Color(0xFFFFE3C2)),
+              const BlockText(
+                'THE MAIN CAMPAIGN',
+                size: 11,
+                stroke: 3,
+                color: Color(0xFFFFE3C2),
+              ),
               const SizedBox(height: 8),
               _chips([
                 '\u{1F3AF} Target distance',
@@ -331,25 +389,34 @@ class _ModePanelState extends State<_ModePanel> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: BlockText(
-                    '${RunMode.isUnlocked(kEndless, widget.records) ? '\u267E\uFE0F' : '\u{1F512}'} FREE RUN',
-                    size: 24,
-                    stroke: 5.5),
+                  '${RunMode.isUnlocked(kEndless, widget.records) ? '\u267E\uFE0F' : '\u{1F512}'} FREE RUN',
+                  size: 24,
+                  stroke: 5.5,
+                ),
               ),
               if (!RunMode.isUnlocked(kEndless, widget.records))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: BlockText('${kEndless.lockHint}',
-                      size: 12.5, stroke: 3.5, color: const Color(0xFFFFE066)),
+                  child: BlockText(
+                    '${kEndless.lockHint}',
+                    size: 12.5,
+                    stroke: 3.5,
+                    color: const Color(0xFFFFE066),
+                  ),
                 ),
               const SizedBox(height: 4),
-              const BlockText('THE CASUAL TRACKER',
-                  size: 11, stroke: 3, color: Color(0xFFD7C8FF)),
+              const BlockText(
+                'THE CASUAL TRACKER',
+                size: 11,
+                stroke: 3,
+                color: Color(0xFFD7C8FF),
+              ),
               const SizedBox(height: 8),
               _chips(const [
                 'No target',
                 'No clock',
                 'No interruptions',
-                '+0.2x XP & Coins per km',
+                '100 XP + 10 coins per km',
               ]),
             ],
           ),
@@ -370,25 +437,34 @@ class _ModePanelState extends State<_ModePanel> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: BlockText(
-                    '${RunMode.isUnlocked(kInterval, widget.records) ? '\u26A1' : '\u{1F512}'} INTERVAL RUN',
-                    size: 24,
-                    stroke: 5.5),
+                  '${RunMode.isUnlocked(kInterval, widget.records) ? '\u26A1' : '\u{1F512}'} INTERVAL RUN',
+                  size: 24,
+                  stroke: 5.5,
+                ),
               ),
               if (!RunMode.isUnlocked(kInterval, widget.records))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: BlockText('${kInterval.lockHint}',
-                      size: 12.5, stroke: 3.5, color: const Color(0xFFFFE066)),
+                  child: BlockText(
+                    '${kInterval.lockHint}',
+                    size: 12.5,
+                    stroke: 3.5,
+                    color: const Color(0xFFFFE066),
+                  ),
                 ),
               const SizedBox(height: 4),
-              const BlockText('FAST, EASY, REPEAT',
-                  size: 11, stroke: 3, color: Color(0xFFBDEBFF)),
+              const BlockText(
+                'FAST, EASY, REPEAT',
+                size: 11,
+                stroke: 3,
+                color: Color(0xFFBDEBFF),
+              ),
               const SizedBox(height: 8),
               _chips(const [
                 '6 rounds',
                 '1 min FAST / 1 min EASY',
                 '12 min',
-                '1.3x XP & Coins',
+                '100 XP + 10 coins per km',
               ]),
             ],
           ),
@@ -406,25 +482,38 @@ class _ModePanelState extends State<_ModePanel> {
                   if (_isNew(kTrialModes.first)) _markSeen(kTrialModes.first);
                   setState(() => _pickingTrial = true);
                 }
-              : () => showModeLockedSheet(context, kTrialModes.first, widget.records),
+              : () => showModeLockedSheet(
+                  context,
+                  kTrialModes.first,
+                  widget.records,
+                ),
           child: Column(
             children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: BlockText(
-                    '${RunMode.isUnlocked(kTrialModes.first, widget.records) ? '\u{1F3C1}' : '\u{1F512}'} DISTANCE TRIALS',
-                    size: 24,
-                    stroke: 5.5),
+                  '${RunMode.isUnlocked(kTrialModes.first, widget.records) ? '\u{1F3C1}' : '\u{1F512}'} DISTANCE TRIALS',
+                  size: 24,
+                  stroke: 5.5,
+                ),
               ),
               if (!RunMode.isUnlocked(kTrialModes.first, widget.records))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: BlockText('${kTrialModes.first.lockHint}',
-                      size: 12.5, stroke: 3.5, color: const Color(0xFFFFE066)),
+                  child: BlockText(
+                    '${kTrialModes.first.lockHint}',
+                    size: 12.5,
+                    stroke: 3.5,
+                    color: const Color(0xFFFFE066),
+                  ),
                 ),
               const SizedBox(height: 4),
-              const BlockText('BEAT THE CLOCK, STEP BY STEP',
-                  size: 11, stroke: 3, color: Color(0xFFCFE3FF)),
+              const BlockText(
+                'BEAT THE CLOCK, STEP BY STEP',
+                size: 11,
+                stroke: 3,
+                color: Color(0xFFCFE3FF),
+              ),
               const SizedBox(height: 8),
               _chips([
                 '2 KM \u2022 5 KM \u2022 10 KM',
@@ -439,8 +528,9 @@ class _ModePanelState extends State<_ModePanel> {
     );
   }
 
-  int _trialsCleared() =>
-      kTrialModes.where((m) => RunMode.starsIn(widget.records, m.id) > 0).length;
+  int _trialsCleared() => kTrialModes
+      .where((m) => RunMode.starsIn(widget.records, m.id) > 0)
+      .length;
 
   String _best(RunMode m) {
     final r = widget.records?[m.id];
@@ -467,10 +557,7 @@ class _ModePanelState extends State<_ModePanel> {
           color: Color(0xFFD7DADD),
         ),
         const SizedBox(height: 10),
-        for (final g in groups) ...[
-          _trialGroup(g),
-          const SizedBox(height: 12),
-        ],
+        for (final g in groups) ...[_trialGroup(g), const SizedBox(height: 12)],
       ],
     );
   }
@@ -485,18 +572,25 @@ class _ModePanelState extends State<_ModePanel> {
       depth: 8,
       locked: !open,
       // locked group: tap for how to unlock; open group: the time buttons inside are the tap targets
-      onTap: open ? null : () => showModeLockedSheet(context, first, widget.records),
+      onTap: open
+          ? null
+          : () => showModeLockedSheet(context, first, widget.records),
       child: Column(
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
             child: BlockText(
-                '${open ? '\u{1F3C1}' : '\u{1F512}'} ${trialGroupLabel(first)}',
-                size: 22,
-                stroke: 5),
+              '${open ? '\u{1F3C1}' : '\u{1F512}'} ${trialGroupLabel(first)}',
+              size: 22,
+              stroke: 5,
+            ),
           ),
-          BlockText(first.mapName.toUpperCase(),
-              size: 10.5, stroke: 3, color: const Color(0xFFD7DADD)),
+          BlockText(
+            first.mapName.toUpperCase(),
+            size: 10.5,
+            stroke: 3,
+            color: const Color(0xFFD7DADD),
+          ),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -519,35 +613,39 @@ class _ModePanelState extends State<_ModePanel> {
       color: done
           ? const Color(0xFF1E6B45)
           : unlocked
-              ? Rb.gold
-              : const Color(0xFF4A4F57),
+          ? Rb.gold
+          : const Color(0xFF4A4F57),
       edge: done
           ? const Color(0xFF0B2E1D)
           : unlocked
-              ? Rb.goldEdge
-              : const Color(0xFF1B1D20),
+          ? Rb.goldEdge
+          : const Color(0xFF1B1D20),
       depth: 4,
       radius: 10,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-      onTap: unlocked ? () => _pick(m) : () => showModeLockedSheet(context, m, widget.records),
+      onTap: unlocked
+          ? () => _pick(m)
+          : () => showModeLockedSheet(context, m, widget.records),
       child: Column(
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
             child: BlockText(
-                '${done ? '\u2714 ' : (unlocked ? '' : '\u{1F512} ')}${trialTimeLabel(m)}',
-                size: 13,
-                stroke: 3.5,
-                color: unlocked || done ? Colors.white : const Color(0xFFB8BDC4)),
+              '${done ? '\u2714 ' : (unlocked ? '' : '\u{1F512} ')}${trialTimeLabel(m)}',
+              size: 13,
+              stroke: 3.5,
+              color: unlocked || done ? Colors.white : const Color(0xFFB8BDC4),
+            ),
           ),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: BlockText(
-                done && best.isNotEmpty ? 'BEST $best' : '${m.multLabel} rewards',
-                size: 9,
-                stroke: 2.5,
-                color: const Color(0xFFE8EAEC)),
+              done && best.isNotEmpty ? 'BEST $best' : '${m.multLabel} rewards',
+              size: 9,
+              stroke: 2.5,
+              color: const Color(0xFFE8EAEC),
+            ),
           ),
         ],
       ),
@@ -624,9 +722,9 @@ class _ModePanelState extends State<_ModePanel> {
     final locked = !RunMode.isUnlocked(m, widget.records);
 
     Widget line(String t) => Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: BlockText(t, size: 11.5, stroke: 3),
-        );
+      padding: const EdgeInsets.only(top: 4),
+      child: BlockText(t, size: 11.5, stroke: 3),
+    );
 
     return _pictureCard(
       asset: m.mapAsset,
@@ -636,7 +734,9 @@ class _ModePanelState extends State<_ModePanel> {
       locked: locked,
       badge: (widget.firstRun && !locked) ? _startHereBadge() : null,
       burst: _isNew(m),
-      onTap: locked ? () => showModeLockedSheet(context, m, widget.records) : () => _pick(m),
+      onTap: locked
+          ? () => showModeLockedSheet(context, m, widget.records)
+          : () => _pick(m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -646,13 +746,21 @@ class _ModePanelState extends State<_ModePanel> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: BlockText('${locked ? '\u{1F512}' : m.emoji} ${m.name}',
-                      size: 20, stroke: 5),
+                  child: BlockText(
+                    '${locked ? '\u{1F512}' : m.emoji} ${m.name}',
+                    size: 20,
+                    stroke: 5,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               if (_isNew(m)) ...[_newBadge(), const SizedBox(width: 8)],
-              BlockText(m.multLabel, size: 16, stroke: 4, color: const Color(0xFFFFD21F)),
+              BlockText(
+                m.multLabel,
+                size: 16,
+                stroke: 4,
+                color: const Color(0xFFFFD21F),
+              ),
             ],
           ),
           const SizedBox(height: 2),
@@ -660,15 +768,23 @@ class _ModePanelState extends State<_ModePanel> {
             '\u2605' * stars + '\u2606' * (3 - stars),
             size: 18,
             stroke: 3.5,
-            color: stars > 0 ? const Color(0xFFFFD21F) : const Color(0xFFB8BDC4),
+            color: stars > 0
+                ? const Color(0xFFFFD21F)
+                : const Color(0xFFB8BDC4),
           ),
           if (locked)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: BlockText('${m.lockHint}',
-                  size: 12.5, stroke: 3.5, color: const Color(0xFFFFE066)),
+              child: BlockText(
+                '${m.lockHint}',
+                size: 12.5,
+                stroke: 3.5,
+                color: const Color(0xFFFFE066),
+              ),
             ),
-          line('\u{1F3AF} Target ${m.targetKm!.toStringAsFixed(1)} KM   \u23F1 ${m.clockMinutes}-minute clock'),
+          line(
+            '\u{1F3AF} Target ${m.targetKm!.toStringAsFixed(1)} KM   \u23F1 ${m.clockMinutes}-minute clock',
+          ),
           line('\u{1F5FA} Map: ${m.mapName}'),
           line('\u{1FA99} Rewards: ${m.rewardLabel}'),
           if (m.events != EventPlan.none) line('\u26A1 ${m.eventLabel}'),

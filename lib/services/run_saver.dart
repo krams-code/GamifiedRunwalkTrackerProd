@@ -58,29 +58,30 @@ class RunPayload {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'uid': uid,
-        'modeId': modeId,
-        'outcome': outcome,
-        'good': good,
-        'rewardMult': rewardMult,
-        'fields': fields,
-        'challenges': challenges,
-        'ghost': ghost,
-        'xp': xp,
-        'coins': coins,
-        'bonusCoins': bonusCoins,
-        'lootChests': lootChests,
-        'elapsedSeconds': elapsedSeconds,
-        'interval': interval,
-      };
+    'id': id,
+    'uid': uid,
+    'modeId': modeId,
+    'outcome': outcome,
+    'good': good,
+    'rewardMult': rewardMult,
+    'fields': fields,
+    'challenges': challenges,
+    'ghost': ghost,
+    'xp': xp,
+    'coins': coins,
+    'bonusCoins': bonusCoins,
+    'lootChests': lootChests,
+    'elapsedSeconds': elapsedSeconds,
+    'interval': interval,
+  };
 
   /// Same run with XP / coins worked out again by today's reward formula
   /// (bonuses dropped). Used when the server refuses a run recorded by an
   /// older app version whose numbers today's rules no longer accept.
   RunPayload withRecomputedRewards() {
     final km = (fields['distanceKm'] as num?)?.toDouble() ?? 0;
-    final active = (fields['activeSeconds'] as num?)?.toInt() ??
+    final active =
+        (fields['activeSeconds'] as num?)?.toInt() ??
         (fields['durationSeconds'] as num?)?.toInt() ??
         0;
     final mult = rewardMult.clamp(0.0, RunRewards.maxMult).toDouble();
@@ -111,33 +112,47 @@ class RunPayload {
     final km = (fields['distanceKm'] as num?)?.toDouble() ?? 0;
     if (ms == null) return '${km.toStringAsFixed(2)} km';
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const m = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     return '${m[d.month - 1]} ${d.day} \u2022 ${km.toStringAsFixed(2)} km';
   }
 
   factory RunPayload.fromJson(Map<String, dynamic> j) => RunPayload(
-        id: j['id'] as String,
-        uid: j['uid'] as String,
-        modeId: j['modeId'] as String,
-        outcome: j['outcome'] as String?,
-        good: j['good'] as bool? ?? false,
-        rewardMult: (j['rewardMult'] as num?)?.toDouble() ?? 1.0,
-        fields: Map<String, dynamic>.from(j['fields'] as Map),
-        challenges: List<dynamic>.from(j['challenges'] as List? ?? const []),
-        ghost: j['ghost'] == null
-            ? null
-            : Map<String, dynamic>.from(j['ghost'] as Map),
-        xp: (j['xp'] as num?)?.toInt() ?? 0,
-        coins: (j['coins'] as num?)?.toInt() ?? 0,
-        // old queued runs stored crystals (1 crystal = 10 coins)
-        bonusCoins: (j['bonusCoins'] as num?)?.toInt() ??
-            (((j['gems'] as num?)?.toInt() ?? 0) * 10),
-        lootChests: (j['lootChests'] as num?)?.toInt() ?? 0,
-        elapsedSeconds: (j['elapsedSeconds'] as num?)?.toInt() ?? 0,
-        interval: j['interval'] == null
-            ? null
-            : Map<String, dynamic>.from(j['interval'] as Map),
-      );
+    id: j['id'] as String,
+    uid: j['uid'] as String,
+    modeId: j['modeId'] as String,
+    outcome: j['outcome'] as String?,
+    good: j['good'] as bool? ?? false,
+    rewardMult: (j['rewardMult'] as num?)?.toDouble() ?? 1.0,
+    fields: Map<String, dynamic>.from(j['fields'] as Map),
+    challenges: List<dynamic>.from(j['challenges'] as List? ?? const []),
+    ghost: j['ghost'] == null
+        ? null
+        : Map<String, dynamic>.from(j['ghost'] as Map),
+    xp: (j['xp'] as num?)?.toInt() ?? 0,
+    coins: (j['coins'] as num?)?.toInt() ?? 0,
+    // old queued runs stored crystals (1 crystal = 10 coins)
+    bonusCoins:
+        (j['bonusCoins'] as num?)?.toInt() ??
+        (((j['gems'] as num?)?.toInt() ?? 0) * 10),
+    lootChests: (j['lootChests'] as num?)?.toInt() ?? 0,
+    elapsedSeconds: (j['elapsedSeconds'] as num?)?.toInt() ?? 0,
+    interval: j['interval'] == null
+        ? null
+        : Map<String, dynamic>.from(j['interval'] as Map),
+  );
 }
 
 /// What the summary card needs from a finished save.
@@ -179,22 +194,26 @@ class RunSaveResult {
 /// at all. If it cannot finish (offline, slow network) the run goes into the
 /// on-phone outbox and is re-sent later by [RunOutbox.flush].
 List<Map<String, double>> _route(Object? raw) => [
-      if (raw is List)
-        for (final p in raw)
-          if (p is Map)
-            {
-              for (final e in p.entries)
-                if (e.value is num) e.key.toString(): (e.value as num).toDouble(),
-            },
-    ];
+  if (raw is List)
+    for (final p in raw)
+      if (p is Map)
+        {
+          for (final e in p.entries)
+            if (e.value is num) e.key.toString(): (e.value as num).toDouble(),
+        },
+];
 
 /// `badge_stats` updates for a finished run (longest run, early / late run).
 Map<String, dynamic> _badgeFields(
-    Map<String, dynamic> data, double km, int startHour) {
+  Map<String, dynamic> data,
+  double km,
+  int startHour,
+) {
   final b = (data['badge_stats'] as Map?) ?? const {};
   final longest = (b['longest_run_km'] as num?)?.toDouble() ?? 0;
   return {
-    if (km > longest) 'badge_stats.longest_run_km': double.parse(km.toStringAsFixed(3)),
+    if (km > longest)
+      'badge_stats.longest_run_km': double.parse(km.toStringAsFixed(3)),
     if (startHour < 7) 'badge_stats.early_bird': true,
     if (startHour >= 20) 'badge_stats.night_owl': true,
   };
@@ -218,14 +237,19 @@ abstract final class RunSaver {
   /// True when the server answered "no" (rules / bad data), not just offline.
   static bool isRejected(Object e) =>
       e is FirebaseException &&
-      const {'permission-denied', 'invalid-argument', 'failed-precondition'}
-          .contains(e.code);
+      const {
+        'permission-denied',
+        'invalid-argument',
+        'failed-precondition',
+      }.contains(e.code);
 
   static String todayString() => dayString(DateTime.now());
 
-  static String dayString(DateTime n) =>
-      '${n.year}-${n.month.toString().padLeft(2, '0')}-'
-      '${n.day.toString().padLeft(2, '0')}';
+  static String dayString(DateTime value) {
+    final n = value.toUtc().add(const Duration(hours: 8));
+    return '${n.year}-${n.month.toString().padLeft(2, '0')}-'
+        '${n.day.toString().padLeft(2, '0')}';
+  }
 
   /// Day number used by the daily coin cap (Manila time, UTC+8). The security
   /// rules compute the same number from the server clock.
@@ -238,7 +262,7 @@ abstract final class RunSaver {
 
   /// Most coins runs + duels may add per day (the security rules enforce the
   /// same number).
-  static const int dailyCoinCap = 12000;
+  static const int dailyCoinCap = RunRewards.dailyCoinCap;
 
   /// [coins], cut down to what is left of today's cap (never refused).
   static int capToday(Map<String, dynamic> data, int coins) {
@@ -251,7 +275,9 @@ abstract final class RunSaver {
   /// `coins_today` bookkeeping for the daily coin cap, to merge into the
   /// user update that adds [addCoins].
   static Map<String, dynamic> coinsTodayFields(
-      Map<String, dynamic> data, int addCoins) {
+    Map<String, dynamic> data,
+    int addCoins,
+  ) {
     final day = coinDay();
     final same = (data['coins_today_day'] as num?)?.toInt() == day;
     final before = same ? ((data['coins_today'] as num?)?.toInt() ?? 0) : 0;
@@ -260,9 +286,10 @@ abstract final class RunSaver {
 
   /// A rejected write stays queued with its original rewards. A rule or
   /// connection failure must never turn a valid run into a zero-reward record.
-  static Future<RunSaveResult> saveQueued(RunPayload p,
-      {FirebaseFirestore? firestore}) =>
-      save(p, firestore: firestore).timeout(timeout);
+  static Future<RunSaveResult> saveQueued(
+    RunPayload p, {
+    FirebaseFirestore? firestore,
+  }) => save(p, firestore: firestore).timeout(timeout);
 
   /// Plain-language reason for the sync window.
   static String friendly(String? err) {
@@ -281,8 +308,10 @@ abstract final class RunSaver {
     return err;
   }
 
-  static Future<RunSaveResult> save(RunPayload p,
-      {FirebaseFirestore? firestore}) async {
+  static Future<RunSaveResult> save(
+    RunPayload p, {
+    FirebaseFirestore? firestore,
+  }) async {
     final db = firestore ?? FirebaseFirestore.instance;
     final userRef = db.collection('users').doc(p.uid);
     final actRef = userRef.collection('activities').doc(p.id);
@@ -290,11 +319,50 @@ abstract final class RunSaver {
     final km = (p.fields['distanceKm'] as num?)?.toDouble() ?? 0.0;
     final startMs = (p.fields['startTime'] as num).toInt();
     final endMs = (p.fields['endTime'] as num).toInt();
-    final startHour = DateTime.fromMillisecondsSinceEpoch(startMs).hour;
+    final startHour = DateTime.fromMillisecondsSinceEpoch(
+      startMs,
+      isUtc: true,
+    ).add(const Duration(hours: 8)).hour;
     final today = todayString();
     // the day the run happened (a run synced the next morning still counts
     // for the day it was run, not for today's quests)
     final runDay = dayString(DateTime.fromMillisecondsSinceEpoch(startMs));
+    final runDayIndex = (startMs + 28800000) ~/ 86400000;
+    final day = coinDay();
+    final week = weekIdx();
+    final active =
+        (p.fields['activeSeconds'] as num?)?.toInt() ?? p.elapsedSeconds;
+    if (!km.isFinite ||
+        km < RunRewards.minCountKm ||
+        active < 30 ||
+        RunRewards.movingKmh(km, active) > RunRewards.maxAvgRunKmh) {
+      throw StateError(
+        'This activity does not meet the distance and movement requirements.',
+      );
+    }
+    // Recompute older queued activities under today's economy. Keep originals
+    // in the queue until the new transaction has committed successfully.
+    final successful = p.challenges
+        .where((c) => c is Map && c['success'] == true)
+        .length;
+    final maxChallenges = mode?.events == EventPlan.oneSprintQuest
+        ? 1
+        : mode?.events == EventPlan.paceTrials
+        ? 2
+        : 0;
+    final eventXp =
+        (math.min(successful, maxChallenges) * RunRewards.challengeXp +
+                (p.ghost?['won'] == true && km >= 0.5
+                    ? RunRewards.ghostWinXp
+                    : 0))
+            .clamp(0, RunRewards.maxEventXp);
+    final baseXp = RunRewards.xp(
+      km: km,
+      activeSeconds: active,
+      mult: 1,
+      bonusXp: eventXp,
+    );
+    final baseCoins = RunRewards.coins(km: km, mult: 1);
 
     var result = const RunSaveResult();
 
@@ -305,24 +373,35 @@ abstract final class RunSaver {
       final existing = await txn.get(actRef);
       if (existing.exists) {
         if (existing.data()?['no_rewards'] == true) {
-          throw StateError('This run was previously saved without rewards. '
-              'Its original reward payload is retained for review.');
+          throw StateError(
+            'This run was previously saved without rewards. '
+            'Its original reward payload is retained for review.',
+          );
         }
         result = const RunSaveResult(duplicate: true);
         return;
       }
-      final duelId = p.fields['duel_id'] as String? ?? (p.id.startsWith('duel_') ? p.id.substring(5) : null);
+      final duelId =
+          p.fields['duel_id'] as String? ??
+          (p.id.startsWith('duel_') ? p.id.substring(5) : null);
       if (p.modeId == 'duel' || duelId != null) {
         if (duelId == null || duelId.isEmpty) throw const DuelRunDismissed();
-        final duel = (await txn.get(db.collection('challenges').doc(duelId))).data();
-        if (duel == null || duel['protocol'] != DuelPolicy.version ||
-            (DuelPolicy.terminal.contains(duel['status']) && duel['status'] != 'done')) {
+        final duel = (await txn.get(
+          db.collection('challenges').doc(duelId),
+        )).data();
+        if (duel == null ||
+            duel['protocol'] != DuelPolicy.version ||
+            (DuelPolicy.terminal.contains(duel['status']) &&
+                duel['status'] != 'done')) {
           throw const DuelRunDismissed();
         }
-        if (duel['status'] != 'done' || duel['validated_at'] is! Timestamp ||
+        if (duel['status'] != 'done' ||
+            duel['validated_at'] is! Timestamp ||
             !(duel['participants'] as List).contains(p.uid) ||
             (duel['finals'] as Map?)?[p.uid]?['invalid'] != false) {
-          throw StateError('Duel validation is still pending. No rewards have been added.');
+          throw StateError(
+            'Duel validation is still pending. No rewards have been added.',
+          );
         }
       }
       final snap = await txn.get(userRef);
@@ -349,14 +428,18 @@ abstract final class RunSaver {
         return;
       }
 
-      final storedDate = data['daily_progress_date'] as String? ?? '';
-      var dailyKm = (data['daily_progress_km'] as num?)?.toDouble() ?? 0.0;
+      final storedDay = (data['reward_day'] as num?)?.toInt();
+      var dailyKm = storedDay == day
+          ? (data['reward_day_km'] as num?)?.toDouble() ?? 0
+          : 0.0;
       var claimed = Map<String, dynamic>.from(
-          data['daily_quests_claimed'] as Map? ?? {});
-      if (storedDate != today) {
-        dailyKm = 0.0;
+        data['daily_quests_claimed'] as Map? ?? {},
+      );
+      if (storedDay != day) {
         claimed = {};
       }
+      var dailyClaimed =
+          storedDay == day && data['reward_daily_claimed'] == true;
       // only a run from TODAY moves today's quests
       final countsToday = runDay == today;
       if (countsToday) dailyKm += km;
@@ -364,10 +447,11 @@ abstract final class RunSaver {
       var coins = 0; // quest + stage bonus coins
       final done = <DailyQuest>[];
       for (final q in countsToday ? kDailyQuests : const <DailyQuest>[]) {
-        if (claimed[q.id] == true) continue;
+        if (dailyClaimed) continue;
         if (q.beforeHour != null && startHour >= q.beforeHour!) continue;
         if (dailyKm >= q.thresholdKm) {
           claimed[q.id] = true;
+          dailyClaimed = true;
           coins += q.coinReward;
           done.add(q);
         }
@@ -375,20 +459,20 @@ abstract final class RunSaver {
 
       // Stage record: stars + first-clear bonus (cleared stages only).
       Map<String, dynamic>? records;
-      var stars = 0, bonus = 0;
+      var stars = 0, bonus = 0, firstXp = 0;
       var first = false;
       RunMode? opened;
       if (mode != null && mode.isStage && p.good) {
-        final all =
-            Map<String, dynamic>.from(data['stage_records'] as Map? ?? {});
+        final all = Map<String, dynamic>.from(
+          data['stage_records'] as Map? ?? {},
+        );
         final old = Map<String, dynamic>.from(all[mode.id] as Map? ?? {});
         final oldStars = (old['stars'] as num?)?.toInt() ?? 0;
         final oldBest = (old['best_secs'] as num?)?.toInt() ?? 0;
         final oldClears = (old['clears'] as num?)?.toInt() ?? 0;
         stars = mode.starsFor(p.elapsedSeconds);
         first = oldStars == 0;
-        final newStars = stars > oldStars ? stars - oldStars : 0;
-        bonus = (first ? mode.firstClearCoins : 0) + newStars * RunMode.starCoins;
+        firstXp = first ? mode.firstClearXp : 0;
         all[mode.id] = {
           'stars': math.max(stars, oldStars),
           'best_secs': oldBest > 0
@@ -414,7 +498,9 @@ abstract final class RunSaver {
       final ivRounds = (iv?['rounds'] as num?)?.toInt() ?? 0;
       final oldPace = (data['interval_best_fast_pace_s'] as num?)?.toInt();
       final oldRounds = (data['interval_best_rounds'] as num?)?.toInt() ?? 0;
-      if (ivPace != null && ivPace > 0 && (oldPace == null || ivPace < oldPace)) {
+      if (ivPace != null &&
+          ivPace > 0 &&
+          (oldPace == null || ivPace < oldPace)) {
         newBest = true;
       }
 
@@ -424,17 +510,39 @@ abstract final class RunSaver {
         // same shape at a fraction of the size (fast Activity list)
         ..['routePoints'] = simplifyRoute(_route(p.fields['routePoints']));
 
-      final extraCoins = p.bonusCoins + coins;
-      final addCoins = capToday(data, p.coins + extraCoins);
+      final addCoins = capToday(data, baseCoins + coins);
+      final totalXp = baseXp + firstXp;
+      final rewardWeekKm =
+          ((data['reward_week'] as num?)?.toInt() == week
+              ? (data['reward_week_km'] as num?)?.toDouble() ?? 0
+              : 0.0) +
+          ((runDayIndex + 3) ~/ 7 == week ? km : 0);
+      final oldStreakDay = (data['active_streak_day'] as num?)?.toInt() ?? -1;
+      final oldStreak = (data['active_streak_days'] as num?)?.toInt() ?? 0;
+      final streakDays = !countsToday || oldStreakDay == day
+          ? oldStreak
+          : oldStreakDay == day - 1
+          ? oldStreak + 1
+          : 1;
+      final bestStreak = math.max(
+        (data['best_active_streak'] as num?)?.toInt() ?? 0,
+        streakDays,
+      );
       txn.set(actRef, {
         ...fields,
-        'awardedXp': p.xp,
+        'xpEarned': baseXp,
+        'coinsEarned': baseCoins,
+        'activeSeconds': active,
+        'economy_version': RunRewards.economyVersion,
+        'eventXp': eventXp,
+        'firstClearXp': firstXp,
+        'awardedXp': totalXp,
         'awardedCoins': addCoins,
         if (p.challenges.isNotEmpty) 'challenges': p.challenges,
         if (p.ghost != null) 'ghost': p.ghost,
         if (iv != null) 'interval': iv,
         'mode': p.modeId,
-        'reward_mult': p.rewardMult,
+        'reward_mult': 1.0,
         if (p.outcome != null) 'stage_result': p.outcome,
       });
 
@@ -448,19 +556,31 @@ abstract final class RunSaver {
         'last_run_end': Timestamp.fromMillisecondsSinceEpoch(endMs),
         // badge records other players can see on my card
         ..._badgeFields(data, km, startHour),
-        'xp': FieldValue.increment(p.xp),
+        'xp': FieldValue.increment(totalXp),
         'coins': FieldValue.increment(addCoins),
         ...coinsTodayFields(data, addCoins),
         if (p.lootChests > 0) 'loot_chests': FieldValue.increment(p.lootChests),
         'daily_progress_km': dailyKm,
         'daily_progress_date': today,
         'daily_quests_claimed': claimed,
+        'reward_day': day,
+        'reward_day_km': dailyKm,
+        'reward_daily_claimed': dailyClaimed,
+        'reward_week': week,
+        'reward_week_km': rewardWeekKm,
+        'active_streak_day': countsToday ? day : oldStreakDay,
+        'active_streak_days': streakDays,
+        'best_active_streak': bestStreak,
         // feeds "friends this week" on the RUN tab
-        ...FriendsService.weekFields(data, km,
-            at: DateTime.fromMillisecondsSinceEpoch(startMs)),
+        ...FriendsService.weekFields(
+          data,
+          km,
+          at: DateTime.fromMillisecondsSinceEpoch(startMs),
+        ),
         if (records != null) 'stage_records': records,
         if (iv != null) 'interval_runs': FieldValue.increment(1),
-        if (iv != null && ivRounds > oldRounds) 'interval_best_rounds': ivRounds,
+        if (iv != null && ivRounds > oldRounds)
+          'interval_best_rounds': ivRounds,
         if (newBest) 'interval_best_fast_pace_s': ivPace,
       });
 
@@ -471,7 +591,7 @@ abstract final class RunSaver {
         firstClear: first,
         unlockedRank: opened,
         intervalNewBest: newBest,
-        awardedXp: p.xp,
+        awardedXp: totalXp,
         awardedCoins: addCoins,
       );
     });
@@ -488,7 +608,10 @@ abstract final class RunSaver {
 /// deletes the copy, so a run never depends on the phone it was recorded on.
 abstract final class RunCloud {
   static CollectionReference<Map<String, dynamic>> _col(String uid) =>
-      FirebaseFirestore.instance.collection('users').doc(uid).collection('pending_runs');
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('pending_runs');
 
   /// Upload (fire and forget; Firebase keeps retrying offline).
   static void stash(RunPayload p) {
@@ -534,7 +657,9 @@ abstract final class RunCloud {
         sent++;
       } on DuelRunDismissed {
         await done(uid, d.id);
-        RunOutbox.note('Dismissed duel: no rewards or leaderboard progress added.');
+        RunOutbox.note(
+          'Dismissed duel: no rewards or leaderboard progress added.',
+        );
       } catch (e) {
         debugPrint('pending_runs save: $e');
         RunOutbox.lastError.value = RunSaver.describe(e);
@@ -576,7 +701,9 @@ abstract final class RunOutbox {
 
   /// What happened to runs that could not be counted normally (shown in the
   /// sync window).
-  static final ValueNotifier<List<String>> notes = ValueNotifier<List<String>>(const []);
+  static final ValueNotifier<List<String>> notes = ValueNotifier<List<String>>(
+    const [],
+  );
   static void note(String msg) => notes.value = [...notes.value, msg];
 
   static Future<void> refresh() async {
@@ -609,8 +736,9 @@ abstract final class RunOutbox {
   static Future<void> _store(List<RunPayload> list) async {
     final sp = await SharedPreferences.getInstance();
     try {
-      final stored = await sp.setStringList(
-          _key, [for (final p in list) jsonEncode(p.toJson())]);
+      final stored = await sp.setStringList(_key, [
+        for (final p in list) jsonEncode(p.toJson()),
+      ]);
       if (!stored) {
         throw StateError('Could not store the run on this device.');
       }
@@ -656,7 +784,8 @@ abstract final class RunOutbox {
     try {
       final list = await _load();
       // oldest first, so runs reach the server in the order they happened
-      int startOf(RunPayload p) => (p.fields['startTime'] as num?)?.toInt() ?? 0;
+      int startOf(RunPayload p) =>
+          (p.fields['startTime'] as num?)?.toInt() ?? 0;
       list.sort((a, b) => startOf(a).compareTo(startOf(b)));
       final saved = <String>{};
       String key(RunPayload p) => '${p.uid}/${p.id}';
@@ -703,5 +832,6 @@ abstract final class RunOutbox {
 class DuelRunDismissed implements Exception {
   const DuelRunDismissed();
   @override
-  String toString() => 'This duel ended without validation. No rewards were added.';
+  String toString() =>
+      'This duel ended without validation. No rewards were added.';
 }

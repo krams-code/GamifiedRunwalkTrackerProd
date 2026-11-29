@@ -1,3 +1,5 @@
+import '../../utils/rewards.dart';
+import '../../services/run_saver.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../widgets/game_notice.dart';
 import '../character/hero_picker_screen.dart' show saveErrorText;
@@ -7,7 +9,8 @@ import 'package:flutter/material.dart';
 
 import '../../constants/app_icons.dart';
 import '../../models/body_composition.dart';
-import '../../models/character_profile.dart' show BodyTier, BodyCompositionTierX;
+import '../../models/character_profile.dart'
+    show BodyTier, BodyCompositionTierX;
 import '../../models/hero_items.dart';
 import '../../models/hero_progress.dart';
 import '../../models/hero_roster.dart';
@@ -15,7 +18,6 @@ import '../../services/sound.dart';
 import '../../services/costume_usage.dart';
 import '../../state/evolution_state.dart';
 import '../../utils/activity_snapshot.dart';
-import '../../utils/fast_save.dart';
 import '../../utils/weekly.dart';
 import '../../widgets/block_ui.dart';
 import '../../widgets/scene_backdrop.dart';
@@ -51,17 +53,19 @@ class _Data {
   final HeroOutfit outfit;
   final Set<String> streakClaims;
   final String bg;
-  const _Data(this.p, this.heroId, this.outfit, this.streakClaims, this.bg);
+  final int bestStreak;
+  const _Data(this.p, this.heroId, this.outfit, this.streakClaims, this.bg, this.bestStreak);
 
   factory _Data.from(Map<String, dynamic> d) => _Data(
-        HeroProgress.fromData(d),
-        heroIdOf(d) ?? kDefaultHeroId,
-        outfitOf(d),
-        d['streak_claims'] is List
-            ? (d['streak_claims'] as List).whereType<String>().toSet()
-            : <String>{},
-        (d['background_id'] as String?) ?? 'valley',
-      );
+    HeroProgress.fromData(d),
+    heroIdOf(d) ?? kDefaultHeroId,
+    outfitOf(d),
+    d['streak_claims'] is List
+        ? (d['streak_claims'] as List).whereType<String>().toSet()
+        : <String>{},
+    (d['background_id'] as String?) ?? 'valley',
+    (d['best_active_streak'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class _TabDef {
@@ -78,8 +82,20 @@ const List<_TabDef> _tabs = [
   _TabDef('head', HeroSlot.head, 'HEAD', Color(0xFFE5484D), Color(0xFF7A1C20)),
   _TabDef('face', HeroSlot.face, 'FACE', Color(0xFF9B59FF), Color(0xFF4B2A8A)),
   _TabDef('top', HeroSlot.top, 'TOPS', Color(0xFF00B06F), Color(0xFF006B44)),
-  _TabDef('bottom', HeroSlot.bottom, 'BOTTOMS', Color(0xFF1E88E5), Color(0xFF0D47A1)),
-  _TabDef('shoes', HeroSlot.shoes, 'SHOES', Color(0xFFD97706), Color(0xFF7C4A03)),
+  _TabDef(
+    'bottom',
+    HeroSlot.bottom,
+    'BOTTOMS',
+    Color(0xFF1E88E5),
+    Color(0xFF0D47A1),
+  ),
+  _TabDef(
+    'shoes',
+    HeroSlot.shoes,
+    'SHOES',
+    Color(0xFFD97706),
+    Color(0xFF7C4A03),
+  ),
   _TabDef('back', HeroSlot.back, 'BACK', Color(0xFF0EA5A5), Color(0xFF065858)),
   _TabDef('neck', HeroSlot.neck, 'NECK', Color(0xFFE05297), Color(0xFF7A2252)),
 ];
@@ -95,7 +111,8 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   String _tab = 'featured';
   String? _weeklyPreviewId;
   final ScrollController _previewScroll = ScrollController();
-  final GlobalKey<NestedScrollViewState> _phoneScrollKey = GlobalKey<NestedScrollViewState>();
+  final GlobalKey<NestedScrollViewState> _phoneScrollKey =
+      GlobalKey<NestedScrollViewState>();
   String _query = '';
   final TextEditingController _searchCtl = TextEditingController();
   // While searching on a phone, the preview panel is hidden so the search box
@@ -134,13 +151,10 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
 
   // ── streak + weekly pick ──
 
-  static const List<(int, int)> _streakRewards = [(3, 250), (7, 750), (14, 1500), (30, 4000)];
+  static const List<(int, int)> _streakRewards = RunRewards.streakRewards;
 
   String _streakKey(int days) {
-    final st = _act.streakStart;
-    if (st == null) return '';
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '$days:${st.year}-${two(st.month)}-${two(st.day)}';
+    return 'milestone_v3:$days';
   }
 
   Future<void> _claimStreak(String uid, int days, int bonus) async {
@@ -148,54 +162,46 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     if (key.isEmpty || _claiming) return;
     setState(() => _claiming = true);
     try {
+      var paid = 0;
       final ref = FirebaseFirestore.instance.collection('users').doc(uid);
-      {
-        // the phone's copy is up to date (instant); a claim made a moment
-        // ago is still "pending": its estimated time counts
-        final snap = await localFirst(ref);
-        final done = (snap.data()?['streak_claims'] as List?)?.contains(key) ?? false;
-        if (done) throw 'claimed';
-        // the server allows one streak reward every 12 hours
-        final last = (snap.data()?['streak_claim_at'] as Timestamp?)?.toDate();
-        if (last != null) {
-          final next = last.add(const Duration(hours: 12));
-          if (DateTime.now().isBefore(next)) throw next;
+      await FirebaseFirestore.instance.runTransaction((txn) async {
+        final snap = await txn.get(ref);
+        final data = snap.data() ?? {};
+        if ((data['streak_claims'] as List? ?? []).contains(key))
+          throw 'claimed';
+        if (((data['best_active_streak'] as num?)?.toInt() ?? 0) < days) {
+          throw StateError(
+            'Complete qualifying activities on separate days to unlock this milestone.',
+          );
         }
-        // the coins show up at once; the server still checks the claim and
-        // takes them back (with a message) if it is refused
-        saveInBackground(
-            ref.update({
-              'coins': FieldValue.increment(bonus),
-              'streak_claims': FieldValue.arrayUnion([key]),
-              'streak_claim_at': FieldValue.serverTimestamp(), // rules: 1 per 12 h
-            }), (e) {
-          if (mounted) {
-            Sound.I.play(Sfx.error);
-            showGameAlert(context,
-                title: 'NOT CLAIMED',
-                message: 'The server refused this claim, so the coins were '
-                    'taken back.\n\n${saveErrorText(e, 'Try again.')}');
-          }
+        paid = RunSaver.capToday(data, bonus);
+        txn.update(ref, {
+          'coins': FieldValue.increment(paid),
+          ...RunSaver.coinsTodayFields(data, paid),
+          'streak_claims': FieldValue.arrayUnion([key]),
+          'streak_claim_at': FieldValue.serverTimestamp(),
         });
-      }
+      });
       if (mounted) setState(() => _claiming = false);
       if (mounted) {
-        await showRewardPopup(context,
-            emoji: '\u{1F525}',
-            title: '+$bonus COINS!',
-            subtitle: '$days-day streak reward claimed.\nKeep the fire going!',
-            color: const Color(0xFFB5400A),
-            edge: const Color(0xFF5A1F00));
+        await showRewardPopup(
+          context,
+          emoji: '\u{1F525}',
+          title: '+$paid COINS!',
+          subtitle:
+              '$days-day milestone claimed once.\nYour progress is yours to keep!',
+          color: const Color(0xFFB5400A),
+          edge: const Color(0xFF5A1F00),
+        );
       }
     } catch (e) {
       debugPrint('streak claim failed: $e');
       Sound.I.play(Sfx.error);
-      _snack(e == 'claimed'
-          ? 'Already claimed.'
-          : e is DateTime
-              ? 'One streak reward every 12 hours. Next one at '
-                  '${e.hour % 12 == 0 ? 12 : e.hour % 12}:${e.minute.toString().padLeft(2, '0')} ${e.hour < 12 ? 'AM' : 'PM'}.'
-              : saveErrorText(e, 'Claim failed. Try again.'));
+      _snack(
+        e == 'claimed'
+            ? 'Already claimed.'
+            : saveErrorText(e, 'Claim failed. Try again.'),
+      );
     } finally {
       if (mounted) setState(() => _claiming = false);
     }
@@ -205,7 +211,8 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   HeroItem? _weeklyPick() {
     final pool = kHeroItems.where((i) => i.isForSale && i.rule.isNone).toList();
     if (pool.isEmpty) return null;
-    return pool[Weekly.index(DateTime.now()) % pool.length];
+    final manila = DateTime.now().toUtc().add(const Duration(hours: 8));
+    return pool[Weekly.index(manila) % pool.length];
   }
 
   /// Coin price today, with the weekly discount.
@@ -225,7 +232,8 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   // ── ownership ──
 
   bool _ownedItem(HeroItem i, _Data s) => isItemUnlocked(i, s.p);
-  bool _ruleLockedItem(HeroItem i, _Data s) => !_ownedItem(i, s) && !i.rule.met(s.p);
+  bool _ruleLockedItem(HeroItem i, _Data s) =>
+      !_ownedItem(i, s) && !i.rule.met(s.p);
   bool _ownedHero(HeroDef h, _Data s) => isHeroUnlocked(h, s.p);
   bool _ruleLockedHero(HeroDef h, _Data s) =>
       !_ownedHero(h, s) && (h.coinPrice == 0 || !h.rule.met(s.p));
@@ -286,9 +294,10 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     return null;
   }
 
-  String _fmt(int n) => n
-      .toString()
-      .replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+  String _fmt(int n) => n.toString().replaceAllMapped(
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+    (m) => '${m[1]},',
+  );
 
   void _snack(String msg) {
     if (!mounted) return;
@@ -320,7 +329,8 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
       showConfirmSheet(
         context,
         title: 'BUY $what?'.toUpperCase(),
-        message: 'Buy $what for ${_fmt(cost)} \u{1FA99}?\n'
+        message:
+            'Buy $what for ${_fmt(cost)} \u{1FA99}?\n'
             'You will have ${_fmt(s.p.coins - cost)} \u{1FA99} left.',
         art: HeroStill(heroId: _heroD, tier: BodyTier.normal),
         confirmLabel: 'YES, BUY IT',
@@ -337,7 +347,8 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     showConfirmSheet(
       context,
       title: 'CHANGE COSTUME?',
-      message: 'Switch from ${oh?.name ?? 'your look'} to ${nh?.name ?? 'this costume'}? '
+      message:
+          'Switch from ${oh?.name ?? 'your look'} to ${nh?.name ?? 'this costume'}? '
           '${(nh?.costume ?? false) && !(oh?.costume ?? false) ? '${nh!.name} wears its own outfit, so your shop gear stays saved for SPROUT. ' : ''}'
           'You can switch back any time.',
       art: HeroStill(heroId: _heroD, tier: BodyTier.normal),
@@ -358,18 +369,25 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
       reqs: [
         ...unlockReqs(h.rule, s.p),
         if (price != null)
-          UnlockReq('Get ${h.coinPrice} \u{1FA99} coins',
-              progress: '${s.p.coins} / ${h.coinPrice}',
-              fraction: (s.p.coins / h.coinPrice).clamp(0.0, 1.0),
-              done: s.p.coins >= h.coinPrice),
+          UnlockReq(
+            'Get ${h.coinPrice} \u{1FA99} coins',
+            progress: '${s.p.coins} / ${h.coinPrice}',
+            fraction: (s.p.coins / h.coinPrice).clamp(0.0, 1.0),
+            done: s.p.coins >= h.coinPrice,
+          ),
       ],
       priceLabel: price,
       youHave: price == null ? null : 'You have ${_fmt(s.p.coins)} \u{1FA99}',
-      tip: unlockTip(h.rule, s.p) ??
+      tip:
+          unlockTip(h.rule, s.p) ??
           (price != null && s.p.coins < h.coinPrice
               ? 'Coins come from every run, daily quests, rank clears and stars.'
               : null),
-      canBuy: uid != null && goalsDone && s.p.coins >= h.coinPrice && h.coinPrice > 0,
+      canBuy:
+          uid != null &&
+          goalsDone &&
+          s.p.coins >= h.coinPrice &&
+          h.coinPrice > 0,
       onBuy: uid == null
           ? null
           : () {
@@ -535,8 +553,10 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
           'hero_outfit': draftOutfit,
         };
         if (coins > 0) up['coins'] = FieldValue.increment(-coins);
-        if (newItems.isNotEmpty) up['owned_items'] = FieldValue.arrayUnion(newItems);
-        if (newHero != null) up['owned_heroes'] = FieldValue.arrayUnion([newHero]);
+        if (newItems.isNotEmpty)
+          up['owned_items'] = FieldValue.arrayUnion(newItems);
+        if (newHero != null)
+          up['owned_heroes'] = FieldValue.arrayUnion([newHero]);
         return up;
       });
       if (mounted) setState(() => _buying = false);
@@ -544,23 +564,28 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
         Sound.I.play(Sfx.buy);
         _snack('✅ Look saved!');
       } else if (mounted) {
-        await showRewardPopup(context,
-            emoji: '\u{1F381}',
-            title: 'PURCHASED!',
-            subtitle: '${bought.join('\n')}\nis yours! Equip or change it any '
-                'time in GEAR.',
-            fx: Fx.unlockBurst,
-            sound: Sfx.unlock,
-            color: const Color(0xFF5B3A9E),
-            edge: const Color(0xFF2A1A52));
+        await showRewardPopup(
+          context,
+          emoji: '\u{1F381}',
+          title: 'PURCHASED!',
+          subtitle:
+              '${bought.join('\n')}\nis yours! Equip or change it any '
+              'time in GEAR.',
+          fx: Fx.unlockBurst,
+          sound: Sfx.unlock,
+          color: const Color(0xFF5B3A9E),
+          edge: const Color(0xFF2A1A52),
+        );
       }
     } catch (e) {
       Sound.I.play(Sfx.error);
-      _snack(e == 'coins'
-              ? 'Not enough coins!'
-              : e == 'locked'
-                  ? 'Something is still locked.'
-                  : 'Purchase failed. Try again.');
+      _snack(
+        e == 'coins'
+            ? 'Not enough coins!'
+            : e == 'locked'
+            ? 'Something is still locked.'
+            : 'Purchase failed. Try again.',
+      );
     } finally {
       if (mounted) setState(() => _buying = false);
     }
@@ -572,10 +597,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) {
-      return const Scaffold(
-        backgroundColor: Rb.bg,
-        body: LoadingRunner(),
-      );
+      return const Scaffold(backgroundColor: Rb.bg, body: LoadingRunner());
     }
 
     return Scaffold(
@@ -592,7 +614,8 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
 
             // (Re)load the draft whenever the SAVED look changes.
             final keys = s.outfit.keys.toList()..sort();
-            final sig = '${s.heroId}|${keys.map((k) => '$k=${s.outfit[k]}').join(',')}';
+            final sig =
+                '${s.heroId}|${keys.map((k) => '$k=${s.outfit[k]}').join(',')}';
             if (sig != _sig) {
               _sig = sig;
               _heroD = s.heroId;
@@ -611,90 +634,92 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   }
 
   Widget _layout(BuildContext context, _Data s, String uid, BodyTier tier) {
-    return LayoutBuilder(builder: (context, c) {
-      final wide = c.maxWidth >= 760;
-      final browse = Column(
-        children: [
-          _buildSearchRow(),
-          const SizedBox(height: 8),
-          _buildPills(),
-          const SizedBox(height: 10),
-          Expanded(child: _buildContent(s, tier)),
-        ],
-      );
+    return LayoutBuilder(
+      builder: (context, c) {
+        final wide = c.maxWidth >= 760;
+        final browse = Column(
+          children: [
+            _buildSearchRow(),
+            const SizedBox(height: 8),
+            _buildPills(),
+            const SizedBox(height: 10),
+            Expanded(child: _buildContent(s, tier)),
+          ],
+        );
 
-      if (wide) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 290,
-                child: SingleChildScrollView(
-                  controller: _previewScroll,
-                  child: _buildPreviewPanel(s, uid, tier, wide: true),
+        if (wide) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 290,
+                  child: SingleChildScrollView(
+                    controller: _previewScroll,
+                    child: _buildPreviewPanel(s, uid, tier, wide: true),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _buildHeader(s),
+                      const SizedBox(height: 8),
+                      Expanded(child: browse),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // Phone: the header, hero preview, search and category tabs scroll
+        // up and away with the items, so the whole screen is used for the
+        // list instead of a small box under a fixed top.
+        final searching = _searchFocus.hasFocus;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+          child: NestedScrollView(
+            key: _phoneScrollKey,
+            controller: _previewScroll,
+            headerSliverBuilder: (context, _) => [
+              SliverToBoxAdapter(
                 child: Column(
                   children: [
-                    _buildHeader(s),
+                    if (!searching) ...[
+                      _buildHeader(s),
+                      const SizedBox(height: 8),
+                      _buildPreviewPanel(s, uid, tier, wide: false),
+                      const SizedBox(height: 4),
+                    ],
+                    _buildSearchRow(),
                     const SizedBox(height: 8),
-                    Expanded(child: browse),
+                    _buildPills(),
+                    const SizedBox(height: 10),
                   ],
                 ),
               ),
             ],
+            body: _buildContent(s, tier),
           ),
         );
-      }
-
-      // Phone: the header, hero preview, search and category tabs scroll
-      // up and away with the items, so the whole screen is used for the
-      // list instead of a small box under a fixed top.
-      final searching = _searchFocus.hasFocus;
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-        child: NestedScrollView(
-          key: _phoneScrollKey,
-          controller: _previewScroll,
-          headerSliverBuilder: (context, _) => [
-            SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  if (!searching) ...[
-                    _buildHeader(s),
-                    const SizedBox(height: 8),
-                    _buildPreviewPanel(s, uid, tier, wide: false),
-                    const SizedBox(height: 4),
-                  ],
-                  _buildSearchRow(),
-                  const SizedBox(height: 8),
-                  _buildPills(),
-                  const SizedBox(height: 10),
-                ],
-              ),
-            ),
-          ],
-          body: _buildContent(s, tier),
-        ),
-      );
-    });
+      },
+    );
   }
 
   // ───────────────────────── header ─────────────────────────
 
   Widget _buildHeader(_Data s) {
     Widget chip(String text, Color c, Color e) => Block(
-          color: c,
-          edge: e,
-          depth: 3,
-          radius: 10,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: BlockText(text, size: 10.5, stroke: 3),
-        );
+      color: c,
+      edge: e,
+      depth: 3,
+      radius: 10,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: BlockText(text, size: 10.5, stroke: 3),
+    );
 
     return Block(
       color: Rb.hud,
@@ -752,10 +777,11 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
               autocorrect: false,
               textAlignVertical: TextAlignVertical.center,
               style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14,
-                  height: 1.2),
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+                height: 1.2,
+              ),
               cursorColor: Rb.neon,
               decoration: const InputDecoration(
                 isDense: true,
@@ -766,9 +792,10 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
                 focusedBorder: InputBorder.none,
                 hintText: 'Search costumes and items',
                 hintStyle: TextStyle(
-                    color: Colors.white38,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14),
+                  color: Colors.white38,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
               ),
             ),
           ),
@@ -789,53 +816,55 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   /// Every category is visible at once (a grid that wraps), so nothing is
   /// hidden off-screen behind a sideways swipe.
   Widget _buildPills() {
-    return LayoutBuilder(builder: (context, box) {
-      const gap = 6.0;
-      final cols = box.maxWidth >= 560 ? 5 : 3;
-      final w = (box.maxWidth - gap * (cols - 1)) / cols;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final t in _tabs) SizedBox(width: w, child: _pill(t)),
-          ],
-        ),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 6.0;
+        final cols = box.maxWidth >= 560 ? 5 : 3;
+        final w = (box.maxWidth - gap * (cols - 1)) / cols;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final t in _tabs) SizedBox(width: w, child: _pill(t)),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _pill(_TabDef t) {
-          final sel = _tab == t.key;
-          return PressBlock(
-            color: t.color,
-            edge: t.edge,
-            depth: 3,
-            radius: 18,
-            forcePressed: sel,
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
-            onTap: () => _openCategory(t.key),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: BlockText(t.label, size: 11.5, stroke: 3),
-                ),
-                const SizedBox(height: 1),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  height: 3,
-                  width: sel ? 24 : 0,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ],
+    final sel = _tab == t.key;
+    return PressBlock(
+      color: t.color,
+      edge: t.edge,
+      depth: 3,
+      radius: 18,
+      forcePressed: sel,
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+      onTap: () => _openCategory(t.key),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: BlockText(t.label, size: 11.5, stroke: 3),
+          ),
+          const SizedBox(height: 1),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 3,
+            width: sel ? 24 : 0,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(2),
             ),
-          );
+          ),
+        ],
+      ),
+    );
   }
 
   // ───────────────────────── content ─────────────────────────
@@ -912,13 +941,13 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   }
 
   List<String> _heroTags(HeroDef h) => [
-        'hero',
-        'heroes',
-        h.costume ? 'costume' : 'main hero',
-        h.rarityLabel,
-        h.tagline,
-        if (h.coinPrice > 0) '${h.coinPrice}' else (h.starter ? 'free' : 'earn'),
-      ];
+    'hero',
+    'heroes',
+    h.costume ? 'costume' : 'main hero',
+    h.rarityLabel,
+    h.tagline,
+    if (h.coinPrice > 0) '${h.coinPrice}' else (h.starter ? 'free' : 'earn'),
+  ];
 
   Widget _buildContent(_Data s, BodyTier tier) {
     if (_query.isNotEmpty) {
@@ -927,21 +956,27 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
           if (_score(_query, h.name, _heroTags(h)) case final sc when sc > 0)
             (h, sc),
       ]..sort((a, b) => b.$2.compareTo(a.$2));
-      final its = <(HeroItem, int)>[
-        for (final i in kHeroItems)
-          if (_score(_query, i.name, _itemTags(i)) case final sc when sc > 0)
-            (i, sc),
-      ]..sort((a, b) {
-          final c = b.$2.compareTo(a.$2);
-          return c != 0 ? c : a.$1.coins.compareTo(b.$1.coins);
-        });
+      final its =
+          <(HeroItem, int)>[
+            for (final i in kHeroItems)
+              if (_score(_query, i.name, _itemTags(i)) case final sc
+                  when sc > 0)
+                (i, sc),
+          ]..sort((a, b) {
+            final c = b.$2.compareTo(a.$2);
+            return c != 0 ? c : a.$1.coins.compareTo(b.$1.coins);
+          });
       final total = hs.length + its.length;
       if (total == 0) {
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: BlockText('NOTHING FOUND FOR "${_query.toUpperCase()}"',
-                size: 14, stroke: 3.5, align: TextAlign.center),
+            child: BlockText(
+              'NOTHING FOUND FOR "${_query.toUpperCase()}"',
+              size: 14,
+              stroke: 3.5,
+              align: TextAlign.center,
+            ),
           ),
         );
       }
@@ -971,56 +1006,74 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
       );
     }
     if (_tab == 'featured') return _buildFeatured(s, tier);
-    if (_tab == 'heroes') return _buildGrid(s, tier, heroes: kHeroes, items: const []);
+    if (_tab == 'heroes')
+      return _buildGrid(s, tier, heroes: kHeroes, items: const []);
     final slot = _tabs.firstWhere((t) => t.key == _tab).slot!;
     final items = heroItemsIn(slot);
-    return _buildGrid(s, tier, heroes: const [], items: [
-      // Keep the pick visible and selected when arriving from Featured.
-      ...items.where((item) => item.id == _weeklyPreviewId),
-      ...items.where((item) => item.id != _weeklyPreviewId),
-    ]);
+    return _buildGrid(
+      s,
+      tier,
+      heroes: const [],
+      items: [
+        // Keep the pick visible and selected when arriving from Featured.
+        ...items.where((item) => item.id == _weeklyPreviewId),
+        ...items.where((item) => item.id != _weeklyPreviewId),
+      ],
+    );
   }
 
   /// Same grid, items before heroes (when an item is the best match).
-  Widget _buildMixedGrid(_Data s, BodyTier tier,
-      {required List<HeroItem> items, required List<HeroDef> heroes}) {
-    return LayoutBuilder(builder: (context, c) {
-      final cols = (c.maxWidth / 130).floor().clamp(3, 6);
-      return GridView.builder(
-        padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: cols,
-          crossAxisSpacing: 9,
-          mainAxisSpacing: 6,
-          childAspectRatio: 0.7,
-        ),
-        itemCount: items.length + heroes.length,
-        itemBuilder: (context, i) => i < items.length
-            ? _itemTile(items[i], s, tier)
-            : _heroTile(heroes[i - items.length], s, tier),
-      );
-    });
+  Widget _buildMixedGrid(
+    _Data s,
+    BodyTier tier, {
+    required List<HeroItem> items,
+    required List<HeroDef> heroes,
+  }) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = (c.maxWidth / 130).floor().clamp(3, 6);
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
+            crossAxisSpacing: 9,
+            mainAxisSpacing: 6,
+            childAspectRatio: 0.7,
+          ),
+          itemCount: items.length + heroes.length,
+          itemBuilder: (context, i) => i < items.length
+              ? _itemTile(items[i], s, tier)
+              : _heroTile(heroes[i - items.length], s, tier),
+        );
+      },
+    );
   }
 
-  Widget _buildGrid(_Data s, BodyTier tier,
-      {required List<HeroDef> heroes, required List<HeroItem> items}) {
-    return LayoutBuilder(builder: (context, c) {
-      final cols = (c.maxWidth / 130).floor().clamp(3, 6);
-      return GridView.builder(
-        key: ValueKey('shop-grid-$_tab-$_weeklyPreviewId'),
-        padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: cols,
-          crossAxisSpacing: 9,
-          mainAxisSpacing: 6,
-          childAspectRatio: 0.7,
-        ),
-        itemCount: heroes.length + items.length,
-        itemBuilder: (context, i) => i < heroes.length
-            ? _heroTile(heroes[i], s, tier)
-            : _itemTile(items[i - heroes.length], s, tier),
-      );
-    });
+  Widget _buildGrid(
+    _Data s,
+    BodyTier tier, {
+    required List<HeroDef> heroes,
+    required List<HeroItem> items,
+  }) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = (c.maxWidth / 130).floor().clamp(3, 6);
+        return GridView.builder(
+          key: ValueKey('shop-grid-$_tab-$_weeklyPreviewId'),
+          padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
+            crossAxisSpacing: 9,
+            mainAxisSpacing: 6,
+            childAspectRatio: 0.7,
+          ),
+          itemCount: heroes.length + items.length,
+          itemBuilder: (context, i) => i < heroes.length
+              ? _heroTile(heroes[i], s, tier)
+              : _itemTile(items[i - heroes.length], s, tier),
+        );
+      },
+    );
   }
 
   // ── Featured ──
@@ -1032,6 +1085,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     void minWith(double x) {
       if (x < v) v = x;
     }
+
     if (r.level > 1) minWith(p.xp / _xpForLevel(r.level));
     if (r.km > 0) minWith(p.totalKm / r.km);
     if (r.stars > 0) minWith(p.totalStars / r.stars);
@@ -1041,13 +1095,16 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
 
   String _remaining(UnlockRule r, HeroProgress p) {
     final parts = <String>[];
-    if (r.km > p.totalKm) parts.add('${(r.km - p.totalKm).toStringAsFixed(1)} km to go');
+    if (r.km > p.totalKm)
+      parts.add('${(r.km - p.totalKm).toStringAsFixed(1)} km to go');
     if (r.level > p.level) {
       final xp = _xpForLevel(r.level) - p.xp;
       parts.add('${_fmt(xp < 0 ? 0 : xp)} XP to go');
     }
-    if (r.stars > p.totalStars) parts.add('${r.stars - p.totalStars} stars to go');
-    if (r.stageId != null && !p.cleared(r.stageId!)) parts.add(r.label ?? 'Clear the rank');
+    if (r.stars > p.totalStars)
+      parts.add('${r.stars - p.totalStars} stars to go');
+    if (r.stageId != null && !p.cleared(r.stageId!))
+      parts.add(r.label ?? 'Clear the rank');
     return parts.join('  •  ');
   }
 
@@ -1064,45 +1121,59 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
         gated.add((name: i.name, art: _itemArt(i, tier), rule: i.rule));
       }
     }
-    gated.sort((a, b) => _progress(b.rule, s.p).compareTo(_progress(a.rule, s.p)));
+    gated.sort(
+      (a, b) => _progress(b.rule, s.p).compareTo(_progress(a.rule, s.p)),
+    );
     final next = gated.isEmpty ? null : gated.first;
 
-    return LayoutBuilder(builder: (context, c) {
-      final categories = _tabs.where((t) => t.key != 'featured').toList();
-      return ListView(
-        cacheExtent: 100,
-        padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
-        children: [
-          _streakCard(s),
-          const SizedBox(height: 10),
-          if (_weeklyPick() case final pick?) ...[
-            _weeklyPickCard(pick, s, tier),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final categories = _tabs.where((t) => t.key != 'featured').toList();
+        return ListView(
+          cacheExtent: 100,
+          padding: const EdgeInsets.fromLTRB(2, 4, 2, 16),
+          children: [
+            _streakCard(s),
             const SizedBox(height: 10),
-          ],
-          if (next != null) _nextUnlockCard(next, s),
-          const SizedBox(height: 10),
-          // Separate lazy rows keep off-screen thumbnail artwork out of the
-          // first Shop frame. One Wrap mounted all category previews at once.
-          for (var row = 0; row < categories.length; row += 2)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: _categoryTile(categories[row], s, tier)),
-                const SizedBox(width: 10),
-                Expanded(child: row + 1 < categories.length
-                    ? _categoryTile(categories[row + 1], s, tier)
-                    : const SizedBox.shrink()),
-              ]),
-            ),
-          if (gated.length > 1) ...[
+            if (_weeklyPick() case final pick?) ...[
+              _weeklyPickCard(pick, s, tier),
+              const SizedBox(height: 10),
+            ],
+            if (next != null) _nextUnlockCard(next, s),
             const SizedBox(height: 10),
-            const BlockText('EARN TO UNLOCK', size: 13, stroke: 3.5, color: Rb.gold),
-            const SizedBox(height: 8),
-            for (final g in gated.skip(1)) _unlockRow(g, s),
+            // Separate lazy rows keep off-screen thumbnail artwork out of the
+            // first Shop frame. One Wrap mounted all category previews at once.
+            for (var row = 0; row < categories.length; row += 2)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: _categoryTile(categories[row], s, tier)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: row + 1 < categories.length
+                          ? _categoryTile(categories[row + 1], s, tier)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
+            if (gated.length > 1) ...[
+              const SizedBox(height: 10),
+              const BlockText(
+                'EARN TO UNLOCK',
+                size: 13,
+                stroke: 3.5,
+                color: Rb.gold,
+              ),
+              const SizedBox(height: 8),
+              for (final g in gated.skip(1)) _unlockRow(g, s),
+            ],
           ],
-        ],
-      );
-    });
+        );
+      },
+    );
   }
 
   Widget _streakCard(_Data s) {
@@ -1121,7 +1192,7 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
             children: [
               BlockText('\u{1F525} $days-DAY STREAK', size: 14, stroke: 4),
               const Spacer(),
-              const BlockText('run daily for coins', size: 9, stroke: 2.5),
+              const BlockText('one-time milestones', size: 9, stroke: 2.5),
             ],
           ),
           const SizedBox(height: 7),
@@ -1141,37 +1212,45 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   Widget _streakChip(String? uid, _Data s, int need, int bonus, int days) {
     final key = _streakKey(need);
     final claimed = key.isNotEmpty && s.streakClaims.contains(key);
-    final ready = days >= need && !claimed && uid != null;
+    final ready = s.bestStreak >= need && !claimed && uid != null;
     const greyFill = Color(0xFF5A5E63);
     const greyText = Color(0xFFA9AEB4);
     final Color c = claimed ? greyFill : (ready ? Rb.green : Rb.slate);
-    final Color e = claimed ? Rb.panelEdge : (ready ? Rb.greenEdge : Rb.slateEdge);
+    final Color e = claimed
+        ? Rb.panelEdge
+        : (ready ? Rb.greenEdge : Rb.slateEdge);
     return Opacity(
       opacity: claimed ? 0.7 : 1,
       child: PressBlock(
-      color: c,
-      edge: e,
-      depth: 3,
-      radius: 11,
-      forcePressed: claimed,
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-      onTap: ready && !_claiming ? () => _claimStreak(uid, need, bonus) : null,
-      child: Column(
-        children: [
-          BlockText('${need}D', size: 11.5, stroke: 3.5,
-              color: claimed ? greyText : Colors.white),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: BlockText(
-              claimed ? 'CLAIMED' : '\u{1FA99}$bonus',
-              size: claimed ? 9 : 10.5,
-              stroke: 3,
-              color: claimed ? greyText : (ready ? Colors.white : Rb.gold),
+        color: c,
+        edge: e,
+        depth: 3,
+        radius: 11,
+        forcePressed: claimed,
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+        onTap: ready && !_claiming
+            ? () => _claimStreak(uid, need, bonus)
+            : null,
+        child: Column(
+          children: [
+            BlockText(
+              '${need}D',
+              size: 11.5,
+              stroke: 3.5,
+              color: claimed ? greyText : Colors.white,
             ),
-          ),
-        ],
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: BlockText(
+                claimed ? 'CLAIMED' : '\u{1FA99}$bonus',
+                size: claimed ? 9 : 10.5,
+                stroke: 3,
+                color: claimed ? greyText : (ready ? Colors.white : Rb.gold),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 
@@ -1194,9 +1273,18 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
               children: [
                 Row(
                   children: [
-                    const BlockText('⭐ WEEKLY PICK', size: 10.5, stroke: 3, color: Rb.gold),
+                    const BlockText(
+                      '⭐ WEEKLY PICK',
+                      size: 10.5,
+                      stroke: 3,
+                      color: Rb.gold,
+                    ),
                     const Spacer(),
-                    BlockText(Weekly.countdown(DateTime.now()), size: 9, stroke: 2.5),
+                    BlockText(
+                      Weekly.countdown(DateTime.now()),
+                      size: 9,
+                      stroke: 2.5,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -1218,7 +1306,10 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     );
   }
 
-  Widget _nextUnlockCard(({String name, Widget art, UnlockRule rule}) g, _Data s) {
+  Widget _nextUnlockCard(
+    ({String name, Widget art, UnlockRule rule}) g,
+    _Data s,
+  ) {
     return Block(
       color: const Color(0xFFB8860B),
       edge: const Color(0xFF5A4305),
@@ -1237,7 +1328,11 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
                 const SizedBox(height: 2),
                 BlockText(g.name, size: 16, stroke: 4, maxLines: 1),
                 const SizedBox(height: 6),
-                BlockBar(value: _progress(g.rule, s.p), height: 12, color: Rb.neon),
+                BlockBar(
+                  value: _progress(g.rule, s.p),
+                  height: 12,
+                  color: Rb.neon,
+                ),
                 const SizedBox(height: 3),
                 BlockText(_remaining(g.rule, s.p), size: 9.5, stroke: 2.5),
               ],
@@ -1267,10 +1362,18 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
                 children: [
                   BlockText(g.name, size: 12.5, stroke: 3, maxLines: 1),
                   const SizedBox(height: 4),
-                  BlockBar(value: _progress(g.rule, s.p), height: 8, color: Rb.green),
+                  BlockBar(
+                    value: _progress(g.rule, s.p),
+                    height: 8,
+                    color: Rb.green,
+                  ),
                   const SizedBox(height: 3),
-                  BlockText(_remaining(g.rule, s.p),
-                      size: 9, stroke: 2.5, color: const Color(0xFFB8BDC4)),
+                  BlockText(
+                    _remaining(g.rule, s.p),
+                    size: 9,
+                    stroke: 2.5,
+                    color: const Color(0xFFB8BDC4),
+                  ),
                 ],
               ),
             ),
@@ -1331,7 +1434,8 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
 
   // ───────────────────────── tiles ─────────────────────────
 
-  Widget _frame(Widget child, {Color bg = const Color(0xFFCBD5E1)}) => Container(
+  Widget _frame(Widget child, {Color bg = const Color(0xFFCBD5E1)}) =>
+      Container(
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(10),
@@ -1340,28 +1444,42 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
         child: ClipRRect(borderRadius: BorderRadius.circular(7), child: child),
       );
 
-  Widget _itemArt(HeroItem i, BodyTier tier) =>
-      _frame(ItemCrop(
-          item: i,
-          heroId: heroIsCostume(_heroD) ? kDefaultHeroId : _heroD,
-          tier: tier));
+  Widget _itemArt(HeroItem i, BodyTier tier) => _frame(
+    ItemCrop(
+      item: i,
+      heroId: heroIsCostume(_heroD) ? kDefaultHeroId : _heroD,
+      tier: tier,
+    ),
+  );
 
   Widget _heroArt(HeroDef h, BodyTier tier) => _frame(
-        Padding(
-          padding: const EdgeInsets.all(3),
-          child: HeroStill(heroId: h.id, tier: tier),
-        ),
-        bg: h.color.withValues(alpha: 0.55),
-      );
+    Padding(
+      padding: const EdgeInsets.all(3),
+      child: HeroStill(heroId: h.id, tier: tier),
+    ),
+    bg: h.color.withValues(alpha: 0.55),
+  );
 
   ({Color c, Color e, String label}) _rarity(int r) {
     switch (r) {
       case 3:
-        return (c: const Color(0xFF9A6B00), e: const Color(0xFF4A3300), label: 'LEGEND');
+        return (
+          c: const Color(0xFF9A6B00),
+          e: const Color(0xFF4A3300),
+          label: 'LEGEND',
+        );
       case 2:
-        return (c: const Color(0xFF5B3A9E), e: const Color(0xFF2A1A52), label: 'EPIC');
+        return (
+          c: const Color(0xFF5B3A9E),
+          e: const Color(0xFF2A1A52),
+          label: 'EPIC',
+        );
       case 1:
-        return (c: const Color(0xFF1E5F8F), e: const Color(0xFF0A2B45), label: 'RARE');
+        return (
+          c: const Color(0xFF1E5F8F),
+          e: const Color(0xFF0A2B45),
+          label: 'RARE',
+        );
       default:
         return (c: Rb.slate, e: Colors.black, label: 'COMMON');
     }
@@ -1413,11 +1531,19 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
                             children: [
                               const PixelIcon(AppIcons.lock, size: 20),
                               const SizedBox(height: 2),
-                              BlockText(lockText ?? 'Locked',
-                                  size: 8, stroke: 2.5, align: TextAlign.center),
+                              BlockText(
+                                lockText ?? 'Locked',
+                                size: 8,
+                                stroke: 2.5,
+                                align: TextAlign.center,
+                              ),
                               if (lockProgress != null) ...[
                                 const SizedBox(height: 4),
-                                BlockBar(value: lockProgress, height: 6, color: Rb.neon),
+                                BlockBar(
+                                  value: lockProgress,
+                                  height: 6,
+                                  color: Rb.neon,
+                                ),
                               ],
                             ],
                           ),
@@ -1429,7 +1555,10 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
                       alignment: Alignment.bottomLeft,
                       child: Container(
                         margin: const EdgeInsets.all(5),
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
                         decoration: BoxDecoration(
                           color: r.c,
                           borderRadius: BorderRadius.circular(5),
@@ -1449,7 +1578,11 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: Colors.black, width: 2),
                         ),
-                        child: const Icon(Icons.check, color: Colors.white, size: 12),
+                        child: const Icon(
+                          Icons.check,
+                          color: Colors.white,
+                          size: 12,
+                        ),
                       ),
                     ),
                 ],
@@ -1462,17 +1595,23 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
             child: BlockText(name, size: 10.5, stroke: 3, maxLines: 1),
           ),
           const SizedBox(height: 5),
-          _tag(owned: owned, locked: locked, equipped: equipped, price: priceText),
+          _tag(
+            owned: owned,
+            locked: locked,
+            equipped: equipped,
+            price: priceText,
+          ),
         ],
       ),
     );
   }
 
-  Widget _tag(
-      {required bool owned,
-      required bool locked,
-      required bool equipped,
-      required String price}) {
+  Widget _tag({
+    required bool owned,
+    required bool locked,
+    required bool equipped,
+    required String price,
+  }) {
     Color fill, edge;
     String text;
     if (locked) {
@@ -1534,7 +1673,9 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   Widget _heroTile(HeroDef h, _Data s, BodyTier tier) {
     final owned = _ownedHero(h, s);
     final locked = _ruleLockedHero(h, s);
-    final price = h.coinPrice > 0 ? '${h.coinPrice} \u{1FA99}' : (h.starter ? 'FREE' : 'EARN');
+    final price = h.coinPrice > 0
+        ? '${h.coinPrice} \u{1FA99}'
+        : (h.starter ? 'FREE' : 'EARN');
     return _tile(
       art: _heroArt(h, tier),
       name: h.name,
@@ -1551,7 +1692,12 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
 
   // ───────────────────────── preview panel ─────────────────────────
 
-  Widget _buildPreviewPanel(_Data s, String uid, BodyTier tier, {required bool wide}) {
+  Widget _buildPreviewPanel(
+    _Data s,
+    String uid,
+    BodyTier tier, {
+    required bool wide,
+  }) {
     final items = _draftItems();
     final cost = _cost(s);
 
@@ -1643,11 +1789,11 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
       fill = Rb.red;
       edge = Rb.redEdge;
       onTap = () => showNeedMoreSheet(
-            context,
-            what: 'YOUR LOOK',
-            needCoins: cost,
-            haveCoins: s.p.coins,
-          );
+        context,
+        what: 'YOUR LOOK',
+        needCoins: cost,
+        haveCoins: s.p.coins,
+      );
     } else if (cost == 0) {
       label = 'SAVE';
       sub = 'Wear this look';
@@ -1671,11 +1817,13 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
             padding: const EdgeInsets.symmetric(vertical: 9),
             onTap: changed && !_buying
                 ? () => setState(() {
-                      _heroD = s.heroId;
-                      _outD = Map<String, String>.of(s.outfit);
-                    })
+                    _heroD = s.heroId;
+                    _outD = Map<String, String>.of(s.outfit);
+                  })
                 : null,
-            child: const Center(child: BlockText('CANCEL', size: 12, stroke: 3)),
+            child: const Center(
+              child: BlockText('CANCEL', size: 12, stroke: 3),
+            ),
           ),
         ),
         const SizedBox(width: 6),
@@ -1712,8 +1860,12 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   }
 
   /// The hero, moving, wearing the draft look, on the chosen background.
-  Widget _buildLiveHero(_Data s, BodyTier tier,
-      {required double width, required double height}) {
+  Widget _buildLiveHero(
+    _Data s,
+    BodyTier tier, {
+    required double width,
+    required double height,
+  }) {
     return Block(
       color: const Color(0xFF8FD0FF),
       edge: Colors.black,
@@ -1731,7 +1883,9 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
               const SceneBackdrop(),
               Padding(
                 padding: EdgeInsets.only(
-                    top: 6, bottom: height * SceneBackdrop.grassFraction),
+                  top: 6,
+                  bottom: height * SceneBackdrop.grassFraction,
+                ),
                 child: Center(
                   child: HeroRig(
                     heroId: _heroD,
@@ -1749,8 +1903,12 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
     );
   }
 
-  Widget _buildSummary(List<HeroItem> items, int cost, _Data s,
-      {required double height}) {
+  Widget _buildSummary(
+    List<HeroItem> items,
+    int cost,
+    _Data s, {
+    required double height,
+  }) {
     final hero = heroById(_heroD);
     return Block(
       color: Rb.panel,
@@ -1768,12 +1926,21 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
                 padding: EdgeInsets.zero,
                 children: [
                   if (hero != null)
-                    _sumRow(const PixelIcon(AppIcons.hero, size: 16), hero.name,
-                        _ownedHero(hero, s) ? 'OWNED' : '${hero.coinPrice} \u{1FA99}',
-                        _ownedHero(hero, s)),
+                    _sumRow(
+                      const PixelIcon(AppIcons.hero, size: 16),
+                      hero.name,
+                      _ownedHero(hero, s)
+                          ? 'OWNED'
+                          : '${hero.coinPrice} \u{1FA99}',
+                      _ownedHero(hero, s),
+                    ),
                   for (final i in items)
-                    _sumRow(PixelIcon(i.iconPath, size: 16), i.name,
-                        _ownedItem(i, s) ? 'OWNED' : _priceText(i), _ownedItem(i, s)),
+                    _sumRow(
+                      PixelIcon(i.iconPath, size: 16),
+                      i.name,
+                      _ownedItem(i, s) ? 'OWNED' : _priceText(i),
+                      _ownedItem(i, s),
+                    ),
                 ],
               ),
             ),
@@ -1782,7 +1949,12 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
               children: [
                 const BlockText('TOTAL', size: 10.5, stroke: 3),
                 const Spacer(),
-                BlockText(_costText(cost), size: 11.5, stroke: 3, color: Rb.gold),
+                BlockText(
+                  _costText(cost),
+                  size: 11.5,
+                  stroke: 3,
+                  color: Rb.gold,
+                ),
               ],
             ),
           ],
@@ -1792,30 +1964,34 @@ class _AvatarShopScreenState extends State<AvatarShopScreen> {
   }
 
   Widget _sumRow(Widget icon, String name, String right, bool owned) => Padding(
-        padding: const EdgeInsets.only(bottom: 3),
-        child: Row(
-          children: [
-            icon,
-            const SizedBox(width: 5),
-            Expanded(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900),
-              ),
+    padding: const EdgeInsets.only(bottom: 3),
+    child: Row(
+      children: [
+        icon,
+        const SizedBox(width: 5),
+        Expanded(
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
             ),
-            Text(
-              right,
-              style: TextStyle(
-                  color: owned ? Rb.neon : Rb.gold,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900),
-            ),
-          ],
+          ),
         ),
-      );
+        Text(
+          right,
+          style: TextStyle(
+            color: owned ? Rb.neon : Rb.gold,
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Close-up of one item worn by a hero, for shop and wardrobe cards.
@@ -1854,25 +2030,27 @@ class ItemCrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fx, fy, zoom) = _focus(item.slot);
-    return LayoutBuilder(builder: (context, c) {
-      final z = zoom * c.maxWidth / kHeroW;
-      return ClipRect(
-        child: Stack(
-          children: [
-            Positioned(
-              left: c.maxWidth / 2 - fx * z,
-              top: c.maxHeight / 2 - fy * z,
-              width: kHeroW * z,
-              height: kHeroH * z,
-              child: HeroStill(
-                heroId: heroId,
-                tier: tier,
-                outfit: {item.slot.name: item.id},
+    return LayoutBuilder(
+      builder: (context, c) {
+        final z = zoom * c.maxWidth / kHeroW;
+        return ClipRect(
+          child: Stack(
+            children: [
+              Positioned(
+                left: c.maxWidth / 2 - fx * z,
+                top: c.maxHeight / 2 - fy * z,
+                width: kHeroW * z,
+                height: kHeroH * z,
+                child: HeroStill(
+                  heroId: heroId,
+                  tier: tier,
+                  outfit: {item.slot.name: item.id},
+                ),
               ),
-            ),
-          ],
-        ),
-      );
-    });
+            ],
+          ),
+        );
+      },
+    );
   }
 }

@@ -13,13 +13,13 @@ class WeeklyGoal {
   static const double minKm = 2.0;
   static const double fixedKm = 5.0;
   static const double growth = 0.10;
-  static const int rewardCoins = 500;
+  static const int rewardCoins = 50;
 
   final GoalMode mode;
   final double targetKm;
-  final double baselineKm;   // 0 when there is no history yet
-  final int weeksUsed;       // completed weeks the baseline came from
-  final double weekKm;       // km so far this calendar week
+  final double baselineKm; // 0 when there is no history yet
+  final int weeksUsed; // completed weeks the baseline came from
+  final double weekKm; // km so far this calendar week
 
   const WeeklyGoal({
     required this.mode,
@@ -51,19 +51,27 @@ class WeeklyGoal {
     final firstMonday = sessions.isEmpty
         ? null
         : Weekly.monday(
-            sessions.map((s) => s.startTime).reduce((a, b) => a.isBefore(b) ? a : b));
+            sessions
+                .map((s) => s.startTime)
+                .reduce((a, b) => a.isBefore(b) ? a : b),
+          );
     final weeks = <double>[];
     for (var w = 1; w <= 4; w++) {
       final start = thisMonday.subtract(Duration(days: 7 * w));
       final end = start.add(const Duration(days: 7));
       // don't count weeks from before the player started (would punish new users)
       if (firstMonday == null || start.isBefore(firstMonday)) continue;
-      weeks.add(sessions
-          .where((s) => !s.startTime.isBefore(start) && s.startTime.isBefore(end))
-          .fold<double>(0, (a, s) => a + s.distanceKm));
+      weeks.add(
+        sessions
+            .where(
+              (s) => !s.startTime.isBefore(start) && s.startTime.isBefore(end),
+            )
+            .fold<double>(0, (a, s) => a + s.distanceKm),
+      );
     }
-    final baseline =
-        weeks.isEmpty ? 0.0 : weeks.reduce((a, b) => a + b) / weeks.length;
+    final baseline = weeks.isEmpty
+        ? 0.0
+        : weeks.reduce((a, b) => a + b) / weeks.length;
 
     double target;
     if (mode == GoalMode.fixed) {
@@ -82,12 +90,14 @@ class WeeklyGoal {
   }
 
   static Future<List<ActivitySession>> loadSessions(String uid) async {
-    final snap = await quickQuery(FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('activities')
-        .orderBy('startTime', descending: true)
-        .limit(150));
+    final snap = await quickQuery(
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('activities')
+          .orderBy('startTime', descending: true)
+          .limit(150),
+    );
     final out = <ActivitySession>[];
     for (final d in snap.docs) {
       try {

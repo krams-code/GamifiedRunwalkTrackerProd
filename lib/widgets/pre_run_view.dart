@@ -201,7 +201,7 @@ class PreRunView extends StatelessWidget {
                 const SizedBox(height: 2),
                 BlockText(g.label, size: 10, stroke: 2.5,
                     color: const Color(0xFFD7C8FF)),
-                const BlockText('Beat it for +${GhostResult.winCoins} \u{1FA99}',
+                const BlockText('Beat it for +${GhostResult.winXp} XP (0.5 km minimum)',
                     size: 9.5, stroke: 2.5, color: Color(0xFFFFD21F)),
               ],
             ),

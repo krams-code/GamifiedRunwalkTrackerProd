@@ -28,7 +28,7 @@ service cloud.firestore {
     // stops a request after 1,000 evaluated expressions, and building this
     // ~100-item map seven times went over that, so every item purchase was
     // refused. (No empty-text keys: Firestore refuses them.)
-    function itemPrices() { return {'cap_red': 0, 'beanie_blue': 0, 'ears_cat': 120, 'wizard_hat': 0, 'helm_knight': 0, 'halo': 400, 'crown_gold': 0, 'sweatband': 60, 'bucket_hat': 150, 'beret': 180, 'tophat': 350, 'viking': 500, 'pirate_hat': 800, 'crown_ice': 1200, 'crown_royal': 2800, 'stache': 60, 'glasses_round': 80, 'shades': 150, 'mask_hero': 0, 'freckles': 50, 'blush': 60, 'bandage': 70, 'glasses_nerd': 120, 'goggles_swim': 160, 'eyepatch': 280, 'beard': 350, 'visor_cyber': 500, 'shades_star': 700, 'mask_masq': 1000, 'shades_diamond': 2200, 'tee_stripes': 100, 'hoodie_orange': 0, 'jersey_bolt': 200, 'gi_ninja': 350, 'armor_silver': 0, 'armor_gold': 0, 'tee_lime': 80, 'polo_navy': 140, 'tank_sport': 180, 'flannel': 300, 'varsity': 450, 'track_retro': 500, 'robe_star': 900, 'armor_crystal': 1200, 'armor_dragon': 2500, 'shorts_red': 0, 'pants_track': 120, 'pants_camo': 250, 'shorts_gold': 0, 'shorts_denim': 70, 'shorts_gym': 90, 'jeans': 150, 'pants_khaki': 180, 'joggers': 280, 'shorts_board': 320, 'pants_plaid': 450, 'hakama': 750, 'leggings_galaxy': 1100, 'greaves': 1300, 'pants_royal': 2200, 'sneak_red': 0, 'runners_neon': 0, 'boots_gold': 450, 'wing_shoes': 600, 'rocket_boots': 0, 'slides': 60, 'sneak_blue': 70, 'sneak_white': 100, 'hightops': 180, 'boots_hiking': 300, 'cleats': 400, 'sneak_flame': 550, 'boots_frost': 900, 'sneak_galaxy': 1200, 'boots_dragon': 2400, 'cape_red': 0, 'backpack': 130, 'wings_bat': 0, 'wings_angel': 800, 'sling_bag': 90, 'backpack_school': 150, 'quiver': 200, 'cape_night': 300, 'surfboard': 380, 'wings_butterfly': 550, 'shield_round': 750, 'wings_fairy': 900, 'jetpack': 1100, 'cape_royal': 2000, 'scarf_red': 0, 'medal_gold': 0, 'belt_champ': 0, 'tie_red': 60, 'bowtie': 80, 'bandana': 100, 'whistle': 120, 'scarf_cozy': 150, 'dogtags': 250, 'neckphones': 380, 'pearls': 450, 'chain_gold': 700, 'amulet': 1000, 'medallion': 1300, 'collar_diamond': 2500, 'wavy_mane': 0, 'neutral': 0, 'outfit_01_default_starter_set': 0}; }
+    function itemPrices() { return {'cap_red': 0, 'beanie_blue': 4, 'ears_cat': 40001, 'wizard_hat': 5, 'helm_knight': 6, 'halo': 100002, 'crown_gold': 7, 'sweatband': 10000, 'bucket_hat': 15000, 'beret': 18000, 'tophat': 40001, 'viking': 50001, 'pirate_hat': 100002, 'crown_ice': 120002, 'crown_royal': 280003, 'stache': 10000, 'glasses_round': 10000, 'shades': 40001, 'mask_hero': 8, 'freckles': 10000, 'blush': 10000, 'bandage': 10000, 'glasses_nerd': 12000, 'goggles_swim': 16000, 'eyepatch': 40001, 'beard': 40001, 'visor_cyber': 50001, 'shades_star': 100002, 'mask_masq': 100002, 'shades_diamond': 220003, 'tee_stripes': 10000, 'hoodie_orange': 9, 'jersey_bolt': 40001, 'gi_ninja': 100002, 'armor_silver': 10, 'armor_gold': 11, 'tee_lime': 10000, 'polo_navy': 14000, 'tank_sport': 18000, 'flannel': 40001, 'varsity': 45001, 'track_retro': 50001, 'robe_star': 100002, 'armor_crystal': 120002, 'armor_dragon': 250003, 'shorts_red': 0, 'pants_track': 12000, 'pants_camo': 40001, 'shorts_gold': 2, 'shorts_denim': 10000, 'shorts_gym': 10000, 'jeans': 15000, 'pants_khaki': 18000, 'joggers': 40001, 'shorts_board': 40001, 'pants_plaid': 45001, 'hakama': 100002, 'leggings_galaxy': 110002, 'greaves': 130002, 'pants_royal': 220003, 'sneak_red': 0, 'runners_neon': 12, 'boots_gold': 100002, 'wing_shoes': 100002, 'rocket_boots': 13, 'slides': 10000, 'sneak_blue': 10000, 'sneak_white': 10000, 'hightops': 18000, 'boots_hiking': 40001, 'cleats': 40001, 'sneak_flame': 55001, 'boots_frost': 100002, 'sneak_galaxy': 120002, 'boots_dragon': 240003, 'cape_red': 14, 'backpack': 13000, 'wings_bat': 15, 'wings_angel': 200003, 'sling_bag': 10000, 'backpack_school': 15000, 'quiver': 20000, 'cape_night': 40001, 'surfboard': 40001, 'wings_butterfly': 55001, 'shield_round': 100002, 'wings_fairy': 100002, 'jetpack': 110002, 'cape_royal': 200003, 'scarf_red': 16, 'medal_gold': 17, 'belt_champ': 18, 'tie_red': 10000, 'bowtie': 10000, 'bandana': 10000, 'whistle': 12000, 'scarf_cozy': 15000, 'dogtags': 40001, 'neckphones': 40001, 'pearls': 45001, 'chain_gold': 100002, 'amulet': 100002, 'medallion': 130002, 'collar_diamond': 250003, 'wavy_mane': 0, 'neutral': 0, 'outfit_01_default_starter_set': 0}; }
     function heroCoins(id) { return {'sprout': 0, 'frog': 0, 'penguin': 0, 'slime': 0, 'bear': 300, 'cat': 300, 'fox': 400, 'panda': 400, 'dino': 500, 'ghost': 0, 'shroom': 0, 'pirate': 0, 'ninja': 0, 'knight': 0, 'astronaut': 0, 'wizard': 1000, 'mech': 1200, 'dragon': 1500, 'alien': 0, 'flame': 0}.get(id, 999999999); }
     // earned heroes that need a cleared rank: hero id -> stage id
     function heroStage(id) { return {'ninja': 'stage_novice', 'knight': 'stage_vanguard', 'flame': 'stage_slayer'}.get(id, ''); }
@@ -59,31 +59,77 @@ service cloud.firestore {
     // number, Manila time) and the rules make that counter honest.
     function coinDay() { return math.floor(float(request.time.toMillis() + 28800000) / 86400000.0); }
     function dailyCoinsOk() {
-      return delta('coins') == 0
-        || (nd('coins_today_day', -1) == coinDay()
-            && nd('coins_today', 0)
-               == (od('coins_today_day', -1) == coinDay() ? od('coins_today', 0) : 0)
-                  + delta('coins')
-            && nd('coins_today', 0) <= 12000);
+      let old = resource.data;
+      let next = request.resource.data;
+      let day = coinDay();
+      let amount = next.get('coins', 0) - old.get('coins', 0);
+      return amount == 0 || (next.get('coins_today_day', -1) == day
+        && next.get('coins_today', 0) == (old.get('coins_today_day', -1) == day ? old.get('coins_today', 0) : 0) + amount
+        && next.get('coins_today', 0) <= 12000);
+    }
+
+    function rounded(v) { return math.floor(v + 0.5); }
+    function activityDay(a) { return math.floor(float(a.startTime.toMillis() + 28800000) / 86400000.0); }
+    function dailyBonus() {
+      return request.resource.data.reward_daily_claimed
+        && !(resource.data.get('reward_day', -1) == coinDay() && resource.data.get('reward_daily_claimed', false)) ? 10 : 0;
+    }
+    function rewardProgressOk(a) {
+      let o = resource.data;
+      let n = request.resource.data;
+      let day = coinDay();
+      let w = math.floor(float(day + 3) / 7.0);
+      let same = o.get('reward_day', -1) == day;
+      let today = activityDay(a) == day;
+      return n.reward_day == day
+        && n.reward_day_km == (same ? o.get('reward_day_km', 0) : 0) + (today ? a.distanceKm : 0)
+        && n.daily_progress_km == n.reward_day_km
+        && n.reward_daily_claimed is bool
+        && (!(same && o.get('reward_daily_claimed', false)) || n.reward_daily_claimed)
+        && (!n.reward_daily_claimed || (same && o.get('reward_daily_claimed', false)) || (today && n.reward_day_km >= 2))
+        && n.reward_week == w
+        && n.reward_week_km == (o.get('reward_week', -1) == w ? o.get('reward_week_km', 0) : 0)
+             + (math.floor(float(activityDay(a) + 3) / 7.0) == w ? a.distanceKm : 0);
+    }
+    function streakProgressOk(a) {
+      let o = resource.data;
+      let n = request.resource.data;
+      let day = coinDay();
+      let today = activityDay(a) == day;
+      let oldDay = o.get('active_streak_day', -1);
+      let oldStreak = o.get('active_streak_days', 0);
+      let expected = !today || oldDay == day ? oldStreak : oldDay == day - 1 ? oldStreak + 1 : 1;
+      return n.active_streak_day == (today ? day : oldDay) && n.active_streak_days == expected
+        && n.best_active_streak == (o.get('best_active_streak', 0) > expected ? o.get('best_active_streak', 0) : expected);
+    }
+    function firstClearXp(a) {
+      return resource.data.get('stage_records', {}) != request.resource.data.get('stage_records', {})
+          && resource.data.get('stage_records', {}).get(a.mode, {}).get('stars', 0) == 0
+        ? {'stage_novice': 100, 'stage_vanguard': 150, 'stage_slayer': 200, 'trial_2k_15': 50, 'trial_2k_12': 50, 'trial_2k_10': 50, 'trial_5k_40': 50, 'trial_5k_32': 50, 'trial_5k_27': 50, 'trial_10k_80': 50, 'trial_10k_65': 50, 'trial_10k_55': 50, 'trial_42k_390': 50, 'trial_42k_330': 50, 'trial_42k_270': 50}.get(a.mode, 0) : 0;
+    }
+    function eventXpLimit(a) {
+      return (a.mode == 'stage_vanguard' && a.durationSeconds >= 120 ? 25
+        : a.mode == 'stage_slayer' && a.distanceKm >= 4 ? 50
+        : a.mode == 'stage_slayer' && a.distanceKm >= 2 ? 25 : 0)
+        + (a.get('ghost', {}).get('won', false) == true && a.distanceKm >= 0.5 ? 25 : 0);
     }
 
     function runAmountsOk(a) {
-      // coins = the run's own coins + bonuses (daily quests, rank clears and
-      // stars, challenges, ghost win). 1 crystal used to be worth 10 coins.
-      return delta('coins') >= 0
-        && dailyCoinsOk()
-        && delta('coins') <= a.coinsEarned + (a.distanceKm > 0 ? 1500 : 0) + 300 * a.distanceKm
-                             + (changed('stage_records') ? 3000 : 0)
-        && delta('xp') >= 0 && delta('xp') <= a.xpEarned
-        && delta('total_km') >= 0 && delta('total_km') <= a.distanceKm + 0.001
-        && delta('total_sessions') == 1
-        && delta('loot_chests') >= 0 && delta('loot_chests') <= 3
-        // runs never overlap in time: each one starts after the last one
-        // ended (2 min slack), and none ends in the future
-        && nd('last_run_end', null) == a.endTime
-        && a.startTime >= od('last_run_end', epoch()) - duration.value(120, 's')
-        && a.endTime >= a.startTime
-        && a.endTime <= request.time + duration.value(600, 's');
+      let o = resource.data;
+      let n = request.resource.data;
+      let coins = n.coins - o.get('coins', 0);
+      let xp = n.xp - o.get('xp', 0);
+      let km = n.total_km - o.get('total_km', 0);
+      let chests = n.get('loot_chests', 0) - o.get('loot_chests', 0);
+      return a.get('economy_version', 0) == 3
+        && dailyCoinsOk() && rewardProgressOk(a) && streakProgressOk(a)
+        && coins >= 0 && coins <= a.coinsEarned + dailyBonus() && coins == a.awardedCoins
+        && xp == a.xpEarned + a.firstClearXp && xp == a.awardedXp && a.firstClearXp == firstClearXp(a)
+        && km >= a.distanceKm - 0.000001 && km <= a.distanceKm + 0.000001
+        && n.total_sessions == o.get('total_sessions', 0) + 1 && chests >= 0 && chests <= 3
+        && n.last_run_end == a.endTime
+        && a.startTime >= o.get('last_run_end', epoch()) - duration.value(120, 's')
+        && a.endTime >= a.startTime && a.endTime <= request.time + duration.value(600, 's');
     }
 
     function runOk(uid) {
@@ -96,15 +142,15 @@ service cloud.firestore {
     // stage_records may change only for the mode of THIS run, and only if the
     // run record really cleared it (target distance inside the clock).
     function stageProof(a) {
-      // Build the stage target map once: repeated catalog evaluation can push
-      // an otherwise valid stage save past Firestore's 1,000-expression limit.
+      let o = resource.data.get('stage_records', {});
+      let n = request.resource.data.stage_records;
       let target = stageTarget(a.mode);
+      let oldStars = o.get(a.mode, {}).get('stars', 0);
+      let earned = a.mode.matches('trial_.*') ? 1 : a.durationSeconds <= target[1] * 0.6 ? 3 : a.durationSeconds <= target[1] * 0.8 ? 2 : 1;
       return a.get('stage_result', '') == 'STAGE CLEARED!'
-        && request.resource.data.stage_records
-             .diff(resource.data.get('stage_records', {}))
-             .affectedKeys().hasOnly([a.mode])
-        && a.distanceKm >= target[0] - 0.01
-        && a.durationSeconds <= target[1] + 2;
+        && n.diff(o).affectedKeys().hasOnly([a.mode])
+        && a.distanceKm >= target[0] - 0.001 && a.durationSeconds <= target[1]
+        && n[a.mode].stars == (oldStars > earned ? oldStars : earned);
     }
 
     // (runOk itself is enforced by economyOk whenever a run is committed)
@@ -141,56 +187,127 @@ service cloud.firestore {
 
     // ── daily streak and weekly goal gifts ──
     function streakOk() {
-      return nd('streak_claims', []).size() == od('streak_claims', []).size() + 1
-        && nd('streak_claims', []).hasAll(od('streak_claims', []))
-        && nd('streak_claim_at', null) == request.time
-        && request.time > od('streak_claim_at', epoch()) + duration.value(12, 'h')
-        && delta('coins') <= 4000;
+      let prior = od('streak_claims', []);
+      let next = nd('streak_claims', []);
+      let key = next[prior.size()];
+      let gift = {'milestone_v3:3': [3, 10], 'milestone_v3:7': [7, 20],
+        'milestone_v3:14': [14, 30], 'milestone_v3:30': [30, 50]}.get(key, [999999999, -1]);
+      return next.size() == prior.size() + 1 && next.hasAll(prior) && !(key in prior)
+        && nd('streak_claim_at', null) == request.time && od('best_active_streak', 0) >= gift[0]
+        && delta('coins') >= 0 && delta('coins') <= gift[1] && dailyCoinsOk();
     }
 
     // calendar week number, weeks start Monday (Manila time)
     function weekIdx() { return math.floor(float(coinDay() + 3) / 7.0); }
     function weeklyOk() {
-      return changed('weekly_goal_claimed')
-        && nd('weekly_claim_week', -1) == weekIdx()
-        && od('weekly_claim_week', -1) != weekIdx()
-        && delta('coins') <= 500;
+      let key = nd('weekly_goal_claimed', '');
+      let goal = od('weekly_goal_log', {}).get(key, {});
+      return changed('weekly_goal_claimed') && nd('weekly_claim_at', null) == request.time
+        && nd('weekly_claim_week', -1) == weekIdx() && od('weekly_claim_week', -1) != weekIdx()
+        && od('reward_week', -1) == weekIdx() && od('reward_week_km', 0) >= 2
+        && od('reward_week_km', 0) + 0.000001 >= goal.get('target_km', 999999999)
+        && delta('coins') <= 50 && dailyCoinsOk();
     }
 
     // ── shop: every new item / hero must be paid at (at least) catalog price ──
     // arrayUnion appends, so the NEW entries are the tail of the new array.
     // weekly pick is 25% off: pay at least 75% of the price
-    function minPay(v) { return math.floor(v * 0.75); }
+    function weeklyPickId() {
+      let pool = ['sweatband', 'bucket_hat', 'beret', 'stache', 'glasses_round', 'freckles', 'blush', 'bandage', 'glasses_nerd', 'goggles_swim', 'tee_stripes', 'tee_lime', 'polo_navy', 'tank_sport', 'pants_track', 'shorts_denim', 'shorts_gym', 'jeans', 'pants_khaki', 'slides', 'sneak_blue', 'sneak_white', 'hightops', 'backpack', 'sling_bag', 'backpack_school', 'quiver', 'tie_red', 'bowtie', 'bandana', 'whistle', 'scarf_cozy'];
+      return pool[int((weekIdx() - 2818) % pool.size())];
+    }
+    function discountedPrice(m, id, pick) {
+      let price = catalogPrice(m, id);
+      return id == pick ? rounded(price * 0.75) : price;
+    }
 
     // Price of the (up to 7) NEW items at the tail of the list. The price
     // map is built ONCE (let) and each slot is read only if it exists.
-    function itemCoinsMin(ni, k) {
+    function itemCoinsMin(ni, unused) {
       let m = itemPrices();
-      return minPay(k < ni.size() ? m.get(ni[k], 999999999) : 0)
-           + minPay(k + 1 < ni.size() ? m.get(ni[k + 1], 999999999) : 0)
-           + minPay(k + 2 < ni.size() ? m.get(ni[k + 2], 999999999) : 0)
-           + minPay(k + 3 < ni.size() ? m.get(ni[k + 3], 999999999) : 0)
-           + minPay(k + 4 < ni.size() ? m.get(ni[k + 4], 999999999) : 0)
-           + minPay(k + 5 < ni.size() ? m.get(ni[k + 5], 999999999) : 0)
-           + minPay(k + 6 < ni.size() ? m.get(ni[k + 6], 999999999) : 0);
+      let k = 0;
+      let pick = weeklyPickId();
+      let fresh = ni.removeAll(od('owned_items', []));
+      return (k < fresh.size() ? discountedPrice(m, fresh[k], pick) : 0)
+           + (k + 1 < fresh.size() ? discountedPrice(m, fresh[k + 1], pick) : 0)
+           + (k + 2 < fresh.size() ? discountedPrice(m, fresh[k + 2], pick) : 0)
+           + (k + 3 < fresh.size() ? discountedPrice(m, fresh[k + 3], pick) : 0)
+           + (k + 4 < fresh.size() ? discountedPrice(m, fresh[k + 4], pick) : 0)
+           + (k + 5 < fresh.size() ? discountedPrice(m, fresh[k + 5], pick) : 0)
+           + (k + 6 < fresh.size() ? discountedPrice(m, fresh[k + 6], pick) : 0);
     }
-    function heroCoinsMin(nh, k) { return k < nh.size() ? heroCoins(nh[k]) : 0; }
-    function heroUnlockedByRank(nh, k) {
+    function rankStars() {
+      let r = nd('stage_records', {});
+      return r.get('stage_novice', {}).get('stars', 0) + r.get('stage_vanguard', {}).get('stars', 0)
+        + r.get('stage_slayer', {}).get('stars', 0);
+    }
+    function catalogPrice(m, id) { return math.floor(m.get(id, 99999999900) / 100.0); }
+    function itemUnlocked(m, requirements, items, k) {
+      let index = k < items.size() ? m.get(items[k], 0) % 100 : 0;
+      return index == 0 || itemRequirements(requirements[index]);
+    }
+    function itemRequirements(c) {
+      let n = request.resource.data;
+      return n.get('xp', 0) >= c[0] && n.get('total_km', 0) >= c[1]
+        && (c[2] == 0 || rankStars() >= c[2])
+        && (c[3] == '' || n.get('stage_records', {}).get(c[3], {}).get('stars', 0) > 0);
+    }
+    function acquisitionPrice(m, id, pick, player) {
+      let code = m.get(id, 99999999900);
+      let rule = code % 100;
+      let price = math.floor(code / 100.0);
+      return rule == 0 || (rule < 4 ? player[1] >= [0, 5, 25, 75][rule]
+                                   : otherAcquisitionRule(rule, player))
+        ? (id == pick ? rounded(price * 0.75) : price) : 999999999;
+    }
+    function otherAcquisitionRule(rule, player) {
+      let c = [[0, 0, 0, ''], [0, 5, 0, ''], [0, 25, 0, ''], [0, 75, 0, ''], [500, 0, 0, ''], [22500, 0, 0, ''], [0, 0, 0, 'stage_novice'], [0, 0, 0, 'stage_slayer'], [1500, 0, 0, ''], [7500, 0, 0, ''], [0, 0, 0, 'stage_vanguard'], [0, 0, 9, ''], [14000, 0, 0, ''], [0, 100, 0, ''], [5000, 0, 0, ''], [0, 0, 5, ''], [3000, 0, 0, ''], [0, 10, 0, ''], [0, 50, 0, '']][rule];
+      return acquisitionRequirements(c, player);
+    }
+    function acquisitionRequirements(c, player) {
+      return player[0] >= c[0] && player[1] >= c[1]
+        && (c[2] == 0 || rankStars() >= c[2])
+        && (c[3] == '' || player[2].get(c[3], {}).get('stars', 0) > 0);
+    }
+    function itemsAcquiredOk(paid) {
+      let m = itemPrices();
+      let player = [request.resource.data.get('xp', 0), request.resource.data.get('total_km', 0), request.resource.data.get('stage_records', {})];
+      let ni = request.resource.data.get('owned_items', []).removeAll(resource.data.get('owned_items', []));
+      let pick = weeklyPickId();
+      return paid >= (ni.size() > 0 ? acquisitionPrice(m, ni[0], pick, player) : 0)
+        + (ni.size() > 1 ? acquisitionPrice(m, ni[1], pick, player) : 0)
+        + (ni.size() > 2 ? acquisitionPrice(m, ni[2], pick, player) : 0)
+        + (ni.size() > 3 ? acquisitionPrice(m, ni[3], pick, player) : 0)
+        + (ni.size() > 4 ? acquisitionPrice(m, ni[4], pick, player) : 0)
+        + (ni.size() > 5 ? acquisitionPrice(m, ni[5], pick, player) : 0)
+        + (ni.size() > 6 ? acquisitionPrice(m, ni[6], pick, player) : 0);
+    }
+    function heroCoinsMin(nh, unused) {
+      let fresh = nh.removeAll(od('owned_heroes', []));
+      return fresh.size() > 0 ? heroCoins(fresh[0]) : 0;
+    }
+    function heroUnlockedByRank(items, unused) {
+      let nh = items.removeAll(od('owned_heroes', []));
+      let k = 0;
       return k >= nh.size()
         || ((heroStage(nh[k]) == ''
              || nd('stage_records', {}).get(heroStage(nh[k]), {}).get('stars', 0) > 0)
-            && nd('xp', 0) >= heroMinXp(nh[k]));
+            && nd('xp', 0) >= heroMinXp(nh[k])
+            && nd('total_km', 0) >= {'shroom': 10.0, 'astronaut': 50.0, 'wizard': 25.0, 'mech': 25.0, 'dragon': 25.0, 'alien': 75.0, 'flame': 75.0}.get(nh[k], 0)
+            && rankStars() >= {'dragon': 5.0, 'alien': 9.0}.get(nh[k], 0));
     }
 
     function ownershipOk() {
-      return nd('owned_items', []).hasAll(od('owned_items', []))
-        && nd('owned_heroes', []).hasAll(od('owned_heroes', []))
-        && nd('owned_items', []).size() <= od('owned_items', []).size() + 7
-        && nd('owned_heroes', []).size() <= od('owned_heroes', []).size() + 1
-        && od('coins', 0) - nd('coins', 0)
-             >= itemCoinsMin(nd('owned_items', []), od('owned_items', []).size())
-                + heroCoinsMin(nd('owned_heroes', []), od('owned_heroes', []).size())
-        && heroUnlockedByRank(nd('owned_heroes', []), od('owned_heroes', []).size());
+      let n = request.resource.data;
+      let o = resource.data;
+      let ni = n.get('owned_items', []);
+      let oi = o.get('owned_items', []);
+      let nh = n.get('owned_heroes', []);
+      let oh = o.get('owned_heroes', []);
+      return ni.removeAll(oi).size() == ni.size() - oi.size() && ni.hasAll(oi) && nh.hasAll(oh)
+        && ni.size() <= oi.size() + 7 && nh.size() <= oh.size() + 1
+        && itemsAcquiredOk(o.get('coins', 0) - n.get('coins', 0) - (nh == oh ? 0 : heroCoinsMin(nh, oh.size())))
+        && (nh == oh || heroUnlockedByRank(nh, oh.size()));
     }
 
     function ownershipNeedsCheck() {
@@ -265,7 +382,7 @@ service cloud.firestore {
         && nd('owned_heroes', []).hasAll(od('owned_heroes', []))
         && nd('owned_heroes', []).size() <= od('owned_heroes', []).size() + 1
         && (nd('owned_heroes', []).size() == od('owned_heroes', []).size()
-            || (heroCoins(nd('owned_heroes', [])[od('owned_heroes', []).size()]) == 0
+            || (heroCoinsMin(nd('owned_heroes', []), od('owned_heroes', []).size()) == 0
                 && heroUnlockedByRank(nd('owned_heroes', []), od('owned_heroes', []).size())));
     }
 
@@ -310,20 +427,19 @@ service cloud.firestore {
     // SHOP: buy items and / or one hero, pay at least the catalog price
     // (weekly pick: 75%), and wear them. Nothing else may change.
     function purchaseOk() {
-      return keys().hasOnly(['coins', 'owned_items', 'owned_heroes', 'hero_id', 'hero_outfit'])
-        && nd('coins', 0) >= 0
-        && delta('coins') <= 0
-        && ownershipOk();
+      let n = request.resource.data;
+      return n.diff(resource.data).affectedKeys().hasOnly(['coins', 'owned_items', 'owned_heroes', 'hero_id', 'hero_outfit'])
+        && n.get('coins', 0) >= 0 && n.get('coins', 0) <= resource.data.get('coins', 0) && ownershipOk();
     }
 
     // DAILY STREAK GIFT (once per 12 h) and WEEKLY GOAL GIFT (once a week)
     function streakClaimOk() {
-      return keys().hasOnly(['coins', 'streak_claims', 'streak_claim_at'])
+      return keys().hasOnly(['coins', 'coins_today', 'coins_today_day', 'streak_claims', 'streak_claim_at'])
         && delta('coins') >= 0
         && streakOk();
     }
     function weeklyClaimOk() {
-      return keys().hasOnly(['coins', 'weekly_goal_claimed', 'weekly_claim_at',
+      return keys().hasOnly(['coins', 'coins_today', 'coins_today_day', 'weekly_goal_claimed', 'weekly_claim_at',
                              'weekly_claim_week', 'weekly_goal_log'])
         && delta('coins') >= 0
         && weeklyOk();
@@ -354,26 +470,29 @@ service cloud.firestore {
         && nd('xp', 0) == 0 && nd('total_km', 0) == 0
         && nd('total_sessions', 0) == 0
         && nd('owned_items', []).size() <= 12
+        && nd('owned_items', []).hasOnly(['cap_red', 'shorts_red', 'sneak_red', 'wavy_mane', 'neutral', 'outfit_01_default_starter_set'])
+        && nd('owned_heroes', []).hasOnly(['sprout', 'frog', 'penguin', 'slime'])
+        && nd('stage_records', {}) == {}
+        && nd('reward_day_km', 0) == 0 && nd('reward_week_km', 0) == 0
+        && nd('reward_daily_claimed', false) == false
+        && nd('active_streak_days', 0) == 0 && nd('best_active_streak', 0) == 0
         && nd('email', null) == null && nd('weight_kg', null) == null
         && nd('height_cm', null) == null;
     }
 
     // a run record must be humanly possible and its reward must fit the formula
-    // (utils/rewards.dart: 100 xp/km + 3 xp/min, x1.3 pace, x3.5 mode, + events)
+    // (utils/rewards.dart: 100 XP/km + bounded XP achievements, 10 coins/km)
     function activityOk(a) {
       return a.distanceKm is number && a.distanceKm >= 0
-        && a.durationSeconds is int && a.durationSeconds >= 0
-        && a.durationSeconds <= 172800
+        && a.durationSeconds is int && a.durationSeconds >= 0 && a.durationSeconds <= 172800
         && a.distanceKm <= a.durationSeconds / 3600.0 * 25 + 0.05
-        && a.coinsEarned is int && a.coinsEarned >= 0
-        && a.coinsEarned <= a.distanceKm * 10 * 3.5 + 1
+        && a.coinsEarned is int && a.coinsEarned >= 0 && a.coinsEarned <= math.floor(a.distanceKm * 10)
         && a.xpEarned is int && a.xpEarned >= 0
-        // moving time can't be longer than the distance walked at 1.5 km/h
-        // (+2 min), so standing still earns no time XP
-        && a.xpEarned <= (a.distanceKm * 100
-             + (a.durationSeconds < a.distanceKm / 1.5 * 3600 + 120
-                  ? a.durationSeconds : a.distanceKm / 1.5 * 3600 + 120) / 60.0 * 5)
-             * 1.3 * 3.5 + 300;
+        && a.get('eventXp', 0) is int && a.get('eventXp', 0) >= 0 && a.get('eventXp', 0) <= eventXpLimit(a)
+        && a.xpEarned <= rounded(a.distanceKm * 100) + a.get('eventXp', 0)
+        && (a.get('economy_version', 0) != 3 || (a.distanceKm >= 0.2
+          && a.activeSeconds is int && a.activeSeconds >= 30 && a.activeSeconds <= a.durationSeconds
+          && a.distanceKm <= a.activeSeconds / 3600.0 * 16 + 0.000001));
     }
 
     // ── private body data (height / weight) ──
@@ -406,6 +525,10 @@ service cloud.firestore {
     }
     // Finished runs never change inventory or profile fields. Keep them out of
     // the shop/catalog alternatives, which exceed the rule expression budget.
+    function rewardFieldsGuard() {
+      return runCommit() || !keys().hasAny(['reward_day', 'reward_day_km', 'reward_daily_claimed',
+        'reward_week', 'reward_week_km', 'active_streak_day', 'active_streak_days', 'best_active_streak']);
+    }
     function runSaveOk(uid) {
       // The caller already established runCommit(). Reuse the activity and
       // avoid repeating runCommit/runChange for every stage proof.
@@ -415,7 +538,8 @@ service cloud.firestore {
       return keys().hasOnly(['total_km', 'total_sessions', 'last_run_id', 'last_run_end', 'badge_stats',
           'xp', 'coins', 'coins_today', 'coins_today_day', 'loot_chests', 'daily_progress_km',
           'daily_progress_date', 'daily_quests_claimed', 'last_run_at', 'week_key', 'week_km',
-          'month_key', 'month_km', 'stage_records', 'interval_runs', 'interval_best_rounds', 'interval_best_fast_pace_s'])
+          'month_key', 'month_km', 'reward_day', 'reward_day_km', 'reward_daily_claimed',
+          'reward_week', 'reward_week_km', 'active_streak_day', 'active_streak_days', 'best_active_streak', 'stage_records', 'interval_runs', 'interval_best_rounds', 'interval_best_fast_pace_s'])
         && nd('coins', 0) >= 0 && existsAfter(path) && !exists(path)
         && runAmountsOk(activity)
         && (!changed('stage_records') || stageProof(activity));
@@ -441,9 +565,11 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();                 // leaderboard + friend profiles
       allow create: if isMe(uid) && freshAccount();
-      allow update: if isMe(uid) && duelUserGuard(uid)
-        && (runCommit() ? runSaveOk(uid) : changed('last_duel_id') ? duelRewardSaveOk(uid)
-          : (heroSwitchOk() || creationOk() || everydayOk() || isTester() || economyOk(uid)));
+      // New run records validate duel linkage in their own create rule before any tester alternative.
+      allow update: if isMe(uid) && (runCommit() ? runSaveOk(uid)
+        : changed('owned_items') && od('character_created', true) ? purchaseOk()
+        : rewardFieldsGuard() && duelUserGuard(uid) && (changed('last_duel_id') ? duelRewardSaveOk(uid)
+          : (heroSwitchOk() || creationOk() || everydayOk() || isTester() || economyOk(uid))));
       allow delete: if isMe(uid);
 
       // email / height / weight: only the player can read or write them.
@@ -758,10 +884,8 @@ service cloud.firestore {
           && getAfter(userDoc(uid)).data.coins == get(userDoc(uid)).data.coins + n.prize));
     }
     function duelPrizeLimit(d, km, prize) {
-      return prize <= d.reward && (d.by_default == true
-        ? (km < 0.2 ? prize == 0
-          : prize <= 20 && prize <= km * 10)
-        : km >= d.distance_km);
+      return d.by_default == true ? prize == 0
+        : km >= d.distance_km && prize <= d.distance_km * 5 && prize <= 50;
     }
     function validatingChange(d, n, id) {
       return validationLive(d) && (n.status == 'validating' ? finalReportOk(d, n)
@@ -804,7 +928,7 @@ service cloud.firestore {
         && request.resource.data.from_name is string && request.resource.data.to_name is string
         && exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(request.resource.data.to))
         && request.resource.data.distance_km in [1, 3, 5, 10]
-        && request.resource.data.reward == {'1': 200, '3': 400, '5': 600, '10': 1000}[string(request.resource.data.distance_km)]
+        && request.resource.data.reward == {'1': 5, '3': 15, '5': 25, '10': 50}[string(request.resource.data.distance_km)]
         && request.resource.data.ready is map && request.resource.data.ready.keys().hasOnly(request.resource.data.participants)
         && request.resource.data.ready.size() == 2 && request.resource.data.ready[request.auth.uid] == false
         && request.resource.data.ready[request.resource.data.to] == false

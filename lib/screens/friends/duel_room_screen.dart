@@ -39,7 +39,8 @@ class DuelRoomScreen extends StatefulWidget {
 }
 
 class _DuelRoomScreenState extends State<DuelRoomScreen> {
-  static const double _maxSpeedKmh = DuelPolicy.trackingSpeedKmh; // faster than this is not a person running
+  static const double _maxSpeedKmh =
+      DuelPolicy.trackingSpeedKmh; // faster than this is not a person running
   static const double _maxAccuracyM = DuelPolicy.trackingAccuracyM;
   static const int _offlineWarnSecs = 45;
   static const int _offlineClaimSecs = 90;
@@ -55,8 +56,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
   Timer? _countTimer;
 
   // race
-  bool _racing = false;   // local tracking is running
-  bool _post = false;     // the race is decided
+  bool _racing = false; // local tracking is running
+  bool _post = false; // the race is decided
   bool _resultShown = false;
   bool _finishClaimed = false;
   bool _closing = false;
@@ -86,15 +87,23 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     super.initState();
     _me = FirebaseAuth.instance.currentUser?.uid ?? '';
     _retry = Timer.periodic(const Duration(seconds: 2), (_) {
-      if (_pendingInvalid != null && ['active', 'validating'].contains(_status)) _sendInvalid();
+      if (_pendingInvalid != null && ['active', 'validating'].contains(_status))
+        _sendInvalid();
       if (_status == 'validating' && !_submittedFinal) _validate();
     });
     _chSub = FriendsService.challenges
         .doc(widget.challengeId)
         .snapshots(includeMetadataChanges: true)
-        .listen(_onChallenge, onError: (_) {
-          if (mounted) setState(() => _locError = 'Connection lost. Duel rewards are not confirmed.');
-        });
+        .listen(
+          _onChallenge,
+          onError: (_) {
+            if (mounted)
+              setState(
+                () => _locError =
+                    'Connection lost. Duel rewards are not confirmed.',
+              );
+          },
+        );
   }
 
   @override
@@ -114,7 +123,9 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
   double get _target => ((_ch?['distance_km'] as num?) ?? 1).toDouble();
   int get _reward => ((_ch?['reward'] as num?) ?? 0).toInt();
   String get _otherUid {
-    final p = (_ch?['participants'] as List?)?.whereType<String>().toList() ?? const [];
+    final p =
+        (_ch?['participants'] as List?)?.whereType<String>().toList() ??
+        const [];
     return p.firstWhere((u) => u != _me, orElse: () => '');
   }
 
@@ -125,10 +136,12 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     return v is String && v.isNotEmpty ? v : fallback;
   }
 
-  String get _otherName =>
-      _iAmSender ? _nameField('to_name', 'Hero') : _nameField('from_name', 'Hero');
-  String get _myName =>
-      _iAmSender ? _nameField('from_name', 'You') : _nameField('to_name', 'You');
+  String get _otherName => _iAmSender
+      ? _nameField('to_name', 'Hero')
+      : _nameField('from_name', 'Hero');
+  String get _myName => _iAmSender
+      ? _nameField('from_name', 'You')
+      : _nameField('to_name', 'You');
 
   double _progressOf(String uid) =>
       (((_ch?['progress'] as Map?)?[uid]) as num?)?.toDouble() ?? 0;
@@ -153,7 +166,10 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
 
   void _onChallenge(DocumentSnapshot<Map<String, dynamic>> snap) {
     if (!mounted) return;
-    if (FirebaseAuth.instance.currentUser?.uid != _me) { _exit(); return; }
+    if (FirebaseAuth.instance.currentUser?.uid != _me) {
+      _exit();
+      return;
+    }
     if (snap.metadata.hasPendingWrites || snap.metadata.isFromCache) return;
     final d = snap.data();
     if (d == null) {
@@ -162,8 +178,10 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     }
     setState(() => _ch = d);
     _loadProfiles();
-    if (d['protocol'] != DuelPolicy.version && !DuelPolicy.terminal.contains(d['status'])) {
-      FriendsService.expireChallenge(widget.challengeId).catchError((_) {}); return;
+    if (d['protocol'] != DuelPolicy.version &&
+        !DuelPolicy.terminal.contains(d['status'])) {
+      FriendsService.expireChallenge(widget.challengeId).catchError((_) {});
+      return;
     }
 
     switch (d['status']) {
@@ -174,7 +192,11 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
       case 'active':
         // joined late / came back: resume from my last synced distance
         // (while my own 5-4-3-2-1 is still running, wait for it: both start together)
-        if (!_racing && !_post && _countTimer == null && _pendingInvalid == null) _startRace(resume: !_sawCountdown);
+        if (!_racing &&
+            !_post &&
+            _countTimer == null &&
+            _pendingInvalid == null)
+          _startRace(resume: !_sawCountdown);
       case 'validating':
         _validate();
         FriendsService.settle(widget.challengeId, _me).catchError((_) {});
@@ -182,7 +204,11 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
         _onDone(d);
       case 'forfeit':
         if (d['forfeit_by'] != _me) {
-          FriendsService.claimWin(widget.challengeId, _me, _km).catchError((_) => false);
+          FriendsService.claimWin(
+            widget.challengeId,
+            _me,
+            _km,
+          ).catchError((_) => false);
         }
       case 'invalid':
       case 'unverified':
@@ -197,7 +223,9 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
   void _maybeStartCountdown() {
     final others = [_me, _otherUid];
     if (others.every(_readyOf)) {
-      FriendsService.startCountdownIfReady(widget.challengeId).catchError((_) {});
+      FriendsService.startCountdownIfReady(
+        widget.challengeId,
+      ).catchError((_) {});
     }
   }
 
@@ -208,15 +236,33 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     _sawCountdown = true;
     final at = _ch?['countdown_at'];
     if (at is! Timestamp) return;
-    final go = at.toDate().add(const Duration(seconds: DuelPolicy.countdownSeconds));
+    final go = at.toDate().add(
+      const Duration(seconds: DuelPolicy.countdownSeconds),
+    );
     _countTimer = Timer.periodic(const Duration(milliseconds: 200), (t) async {
-      if (!mounted) { t.cancel(); _countTimer = null; return; }
-      if (_status == 'active') { t.cancel(); _countTimer = null; _startRace(); return; }
-      if (_status != 'countdown') { t.cancel(); _countTimer = null; return; }
+      if (!mounted) {
+        t.cancel();
+        _countTimer = null;
+        return;
+      }
+      if (_status == 'active') {
+        t.cancel();
+        _countTimer = null;
+        _startRace();
+        return;
+      }
+      if (_status != 'countdown') {
+        t.cancel();
+        _countTimer = null;
+        return;
+      }
       final ms = go.difference(DateTime.now()).inMilliseconds;
-      setState(() => _count = (ms / 1000).ceil().clamp(0, DuelPolicy.countdownSeconds));
+      setState(
+        () => _count = (ms / 1000).ceil().clamp(0, DuelPolicy.countdownSeconds),
+      );
       if (ms <= 0) {
-        t.cancel(); _countTimer = null;
+        t.cancel();
+        _countTimer = null;
         await FriendsService.goActive(widget.challengeId).catchError((_) {});
         if (mounted && _status == 'active' && !_racing) _startRace();
       }
@@ -230,7 +276,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
         return false;
       }
       var p = await Geolocator.checkPermission();
-      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+      if (p == LocationPermission.denied)
+        p = await Geolocator.requestPermission();
       if (p == LocationPermission.denied ||
           p == LocationPermission.deniedForever ||
           p == LocationPermission.unableToDetermine) {
@@ -252,8 +299,12 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
       if (!ok) {
         if (mounted) {
           setState(() {});
-          await _dialog('\u{1F4CD}', 'LOCATION NEEDED', _locError ?? 'GPS is required.',
-              color: Rb.red);
+          await _dialog(
+            '\u{1F4CD}',
+            'LOCATION NEEDED',
+            _locError ?? 'GPS is required.',
+            color: Rb.red,
+          );
         }
         return;
       }
@@ -261,7 +312,13 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     try {
       await FriendsService.setReady(widget.challengeId, _me, !ready);
     } catch (_) {
-      if (mounted) await _dialog('⚠️', 'COULD NOT UPDATE', 'Please try again.', color: Rb.red);
+      if (mounted)
+        await _dialog(
+          '⚠️',
+          'COULD NOT UPDATE',
+          'Please try again.',
+          color: Rb.red,
+        );
     }
   }
 
@@ -273,7 +330,11 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     final started = (_ch?['started_at'] as Timestamp?)?.toDate();
     // wall clock from the real start: a locked screen / slow timer loses nothing
     _raceStart = started ?? DateTime.now();
-    _secs = DateTime.now().difference(_raceStart!).inSeconds.clamp(0, 86400).toInt();
+    _secs = DateTime.now()
+        .difference(_raceStart!)
+        .inSeconds
+        .clamp(0, 86400)
+        .toInt();
     _last = null;
     ScreenAwake.on(); // the web (iPhone) stops GPS when the screen locks
 
@@ -285,30 +346,50 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
       if (e != _secs) setState(() => _secs = e);
       if (e ~/ 3 != lastPush && !_post) {
         lastPush = e ~/ 3;
-        FriendsService.pushProgress(widget.challengeId, _me, _km).catchError((_) {});
+        FriendsService.pushProgress(
+          widget.challengeId,
+          _me,
+          _km,
+        ).catchError((_) {});
       }
       _checkFinish();
     });
 
     _posSub?.cancel();
-    _posSub = Geolocator.getPositionStream(
-      locationSettings: runLocationSettings(),
-    ).listen(_onPosition, onError: (_) {
-      if (mounted) setState(() => _locError = 'GPS signal lost. Keep moving, it should come back.');
-    });
+    _posSub =
+        Geolocator.getPositionStream(
+          locationSettings: runLocationSettings(),
+        ).listen(
+          _onPosition,
+          onError: (_) {
+            if (mounted)
+              setState(
+                () => _locError =
+                    'GPS signal lost. Keep moving, it should come back.',
+              );
+          },
+        );
     if (mounted) setState(() {});
   }
 
   void _onPosition(Position pos) {
     if (!_racing || (_post && !_continuing)) return;
     if (_status == 'active') {
-      final fix = DuelFix(pos.latitude, pos.longitude, pos.accuracy, pos.timestamp, mocked: pos.isMocked);
+      final fix = DuelFix(
+        pos.latitude,
+        pos.longitude,
+        pos.accuracy,
+        pos.timestamp,
+        mocked: pos.isMocked,
+      );
       final received = DateTime.now();
       _rawFixes.add((fix, received));
       _movement.add(fix, now: received);
       if (_movement.invalid) {
         _pendingInvalid = _movement.evidence;
-        _freezeTracking(); _sendInvalid(); return;
+        _freezeTracking();
+        _sendInvalid();
+        return;
       }
     }
     // ── anti-foul filters ──
@@ -316,7 +397,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
       _flag('Fake location detected');
       return;
     }
-    if (pos.accuracy > _maxAccuracyM) return; // poor fix, just wait for a better one
+    if (pos.accuracy > _maxAccuracyM)
+      return; // poor fix, just wait for a better one
 
     // Same jitter filter as solo runs: GPS wander while standing still must
     // not add distance. The anchor only moves when a move is COUNTED.
@@ -326,7 +408,11 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
       return;
     }
     final meters = Geolocator.distanceBetween(
-        a.latitude, a.longitude, pos.latitude, pos.longitude);
+      a.latitude,
+      a.longitude,
+      pos.latitude,
+      pos.longitude,
+    );
     if (meters < minCountedMove(pos.accuracy)) return; // noise: keep anchor
     final dt = pos.timestamp.difference(a.timestamp).inMilliseconds / 1000.0;
     final secs = dt > 0.5 ? dt : 1.0;
@@ -348,7 +434,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
         'lat': pos.latitude,
         'lng': pos.longitude,
         if (t0 != null)
-          't': (DateTime.now().difference(t0).inMilliseconds / 100).round() / 10,
+          't':
+              (DateTime.now().difference(t0).inMilliseconds / 100).round() / 10,
       });
     });
     _last = pos;
@@ -356,11 +443,16 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
   }
 
   void _flag(String why) {
-    if (mounted) setState(() => _locError = '$why - that movement does not count.');
+    if (mounted)
+      setState(() => _locError = '$why - that movement does not count.');
   }
 
   void _freezeTracking() {
-    _racing = false; _tick?.cancel(); _posSub?.cancel(); _countTimer?.cancel(); _countTimer = null;
+    _racing = false;
+    _tick?.cancel();
+    _posSub?.cancel();
+    _countTimer?.cancel();
+    _countTimer = null;
     ScreenAwake.off();
   }
 
@@ -368,9 +460,21 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
   Future<void> _sendInvalid() async {
     if (_sendingInvalid || _pendingInvalid == null) return;
     _sendingInvalid = true;
-    try { await FriendsService.invalidate(widget.challengeId, _me, _pendingInvalid!); }
-    catch (_) { if (mounted) setState(() => _locError = 'Movement check pending. Waiting for connection; no rewards confirmed.'); }
-    finally { _sendingInvalid = false; }
+    try {
+      await FriendsService.invalidate(
+        widget.challengeId,
+        _me,
+        _pendingInvalid!,
+      );
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _locError =
+              'Movement check pending. Waiting for connection; no rewards confirmed.',
+        );
+    } finally {
+      _sendingInvalid = false;
+    }
   }
 
   Future<void> _validate() async {
@@ -388,14 +492,28 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
       _pendingInvalid = detector.invalid ? detector.evidence : null;
       final samples = _distanceSamples.where((s) => !s.$1.isAfter(end));
       _km = samples.isEmpty ? _progressOf(_me) : samples.last.$2;
-      if (_raceStart != null) _secs = end.difference(_raceStart!).inSeconds.clamp(0, 86400);
-      await FriendsService.submitFinal(widget.challengeId, _me, detector.evidence,
-        verified: _sawCountdown && _raceStart != null && detector.covers(_raceStart!, end), km: _km);
+      if (_raceStart != null)
+        _secs = end.difference(_raceStart!).inSeconds.clamp(0, 86400);
+      await FriendsService.submitFinal(
+        widget.challengeId,
+        _me,
+        detector.evidence,
+        verified:
+            _sawCountdown &&
+            _raceStart != null &&
+            detector.covers(_raceStart!, end),
+        km: _km,
+      );
       _submittedFinal = true;
       if (mounted) setState(() {});
     } catch (_) {
-      if (mounted) setState(() => _locError = 'Final validation pending. Waiting for connection.');
-    } finally { _submittingFinal = false; }
+      if (mounted)
+        setState(
+          () => _locError = 'Final validation pending. Waiting for connection.',
+        );
+    } finally {
+      _submittingFinal = false;
+    }
   }
 
   Future<void> _checkFinish() async {
@@ -403,7 +521,11 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     if (_km >= _target) {
       _finishClaimed = true;
       try {
-        final started = await FriendsService.claimFinish(widget.challengeId, _me, _km);
+        final started = await FriendsService.claimFinish(
+          widget.challengeId,
+          _me,
+          _km,
+        );
         if (!started) _finishClaimed = false;
       } catch (_) {
         _finishClaimed = false;
@@ -445,20 +567,25 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                EmojiText(won ? '\u{1F3C6}' : '\u{1F624}', style: const TextStyle(fontSize: 56)),
+                EmojiText(
+                  won ? '\u{1F3C6}' : '\u{1F624}',
+                  style: const TextStyle(fontSize: 56),
+                ),
                 const SizedBox(height: 6),
-                BlockText(won ? 'YOU WON!' : '$_otherName WON!'.toUpperCase(),
-                    size: 26, stroke: 5.5, color: won ? Rb.gold : Colors.white,
-                    align: TextAlign.center),
+                BlockText(
+                  won ? 'YOU WON!' : '$_otherName WON!'.toUpperCase(),
+                  size: 26,
+                  stroke: 5.5,
+                  color: won ? Rb.gold : Colors.white,
+                  align: TextAlign.center,
+                ),
                 const SizedBox(height: 6),
                 BlockText(
                   won
                       ? (byDefault
-                          ? '$_otherName left the race — you win by default!\n'
-                              'Distance allowance: ${DuelPolicy.forfeitCoinsPerKm} coins/km, '
-                              'up to ${DuelPolicy.forfeitMaxCoins} coins'
-                              '${prize == 0 ? ' (run at least ${(FriendsService.minPrizeKm * 1000).round()} m to earn coins)' : ''}.'
-                          : 'You reached ${_target.toStringAsFixed(0)} km first!')
+                            ? '$_otherName left the race — you win by default!\n'
+                                  'No winner bonus. Your valid distance can still earn activity rewards.'
+                            : 'You reached ${_target.toStringAsFixed(0)} km first!')
                       : 'They reached ${_target.toStringAsFixed(0)} km first.\nYou are at ${_km.toStringAsFixed(2)} km — keep running, finish your distance!',
                   size: 12,
                   stroke: 3,
@@ -466,7 +593,12 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
                 ),
                 if (won) ...[
                   const SizedBox(height: 10),
-                  BlockText('+\u{1FA99}$prize', size: 22, stroke: 5, color: Rb.neon),
+                  BlockText(
+                    '+\u{1FA99}$prize',
+                    size: 22,
+                    stroke: 5,
+                    color: Rb.neon,
+                  ),
                   if (prize == 0 && !byDefault)
                     const Padding(
                       padding: EdgeInsets.only(top: 4),
@@ -491,8 +623,11 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
                     child: SizedBox(
                       width: double.infinity,
                       child: Center(
-                        child: BlockText(won ? 'KEEP RUNNING' : '\u{1F3C3} KEEP RUNNING',
-                            size: 15, stroke: 4),
+                        child: BlockText(
+                          won ? 'KEEP RUNNING' : '\u{1F3C3} KEEP RUNNING',
+                          size: 15,
+                          stroke: 4,
+                        ),
                       ),
                     ),
                   ),
@@ -506,7 +641,13 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
                   onTap: () => Navigator.of(ctx).pop(false),
                   child: const SizedBox(
                     width: double.infinity,
-                    child: Center(child: BlockText('FINISH & SAVE RUN', size: 14, stroke: 3.5)),
+                    child: Center(
+                      child: BlockText(
+                        'FINISH & SAVE RUN',
+                        size: 14,
+                        stroke: 3.5,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -515,8 +656,12 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
         ),
       );
       if (!mounted) return;
-      if (keep == false) { await _finishAndSave(); }
-      else if (keep == true) { _continuing = true; _startRace(resume: true); }
+      if (keep == false) {
+        await _finishAndSave();
+      } else if (keep == true) {
+        _continuing = true;
+        _startRace(resume: true);
+      }
       // keep == true: the tracker keeps going; the HUD shows a RACE OVER banner
     });
   }
@@ -527,7 +672,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     _freezeTracking();
     final msg = switch (status) {
       'invalid' => DuelPolicy.dismissedMessage,
-      'unverified' => 'This duel could not be verified and ended without rewards.',
+      'unverified' =>
+        'This duel could not be verified and ended without rewards.',
       'busy' => DuelPolicy.busyMessage,
       'declined' => DuelPolicy.declinedMessage,
       'cancelled' => 'The room was closed before the race started.',
@@ -536,7 +682,10 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await _dialog('\u{1F6AA}', 'ROOM CLOSED', msg);
-      await FriendsService.activity(_me).update({'outcome_seen': widget.challengeId}).timeout(const Duration(seconds: 3)).catchError((_) {});
+      await FriendsService.activity(_me)
+          .update({'outcome_seen': widget.challengeId})
+          .timeout(const Duration(seconds: 3))
+          .catchError((_) {});
       _exit();
     });
   }
@@ -550,7 +699,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
 
   /// Save what was run (also the loser's "keep running" distance).
   Future<void> _finishAndSave() async {
-    if (_saving || _status != 'done' || _ch?['protocol'] != DuelPolicy.version) return;
+    if (_saving || _status != 'done' || _ch?['protocol'] != DuelPolicy.version)
+      return;
     ScreenAwake.off();
     setState(() => _saving = true);
     _tick?.cancel();
@@ -564,7 +714,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
         // a duel is a race: you are moving the whole time
         final xp = RunRewards.xp(km: _km, activeSeconds: _secs, mult: 1.0);
         final coins = RunRewards.coins(km: _km, mult: 1.0);
-        final start = _raceStart ?? DateTime.now().subtract(Duration(seconds: _secs));
+        final start =
+            _raceStart ?? DateTime.now().subtract(Duration(seconds: _secs));
         final session = ActivitySession(
           id: '',
           type: ActivityTypeExt.fromSpeed(avg),
@@ -627,7 +778,10 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     }
     if (!mounted) return;
     await _dialog('\u{1F3C1}', 'RUN STATUS', summary, color: Rb.neon);
-    await FriendsService.activity(_me).update({'outcome_seen': widget.challengeId}).timeout(const Duration(seconds: 3)).catchError((_) {});
+    await FriendsService.activity(_me)
+        .update({'outcome_seen': widget.challengeId})
+        .timeout(const Duration(seconds: 3))
+        .catchError((_) {});
     _exit();
   }
 
@@ -647,14 +801,21 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              BlockText(racing ? 'FORFEIT THE RACE?' : 'LEAVE THE ROOM?',
-                  size: 16, stroke: 4, color: Rb.red, align: TextAlign.center),
+              BlockText(
+                racing ? 'FORFEIT THE RACE?' : 'LEAVE THE ROOM?',
+                size: 16,
+                stroke: 4,
+                color: Rb.red,
+                align: TextAlign.center,
+              ),
               const SizedBox(height: 6),
               BlockText(
                 racing
                     ? '$_otherName will win by default.'
                     : 'The duel will be cancelled.',
-                size: 12, stroke: 3, align: TextAlign.center,
+                size: 12,
+                stroke: 3,
+                align: TextAlign.center,
               ),
               const SizedBox(height: 14),
               Row(
@@ -667,7 +828,9 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
                       radius: 12,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       onTap: () => Navigator.of(ctx).pop(false),
-                      child: const Center(child: BlockText('STAY', size: 13, stroke: 3.5)),
+                      child: const Center(
+                        child: BlockText('STAY', size: 13, stroke: 3.5),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -679,7 +842,13 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
                       radius: 12,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       onTap: () => Navigator.of(ctx).pop(true),
-                      child: Center(child: BlockText(racing ? 'FORFEIT' : 'LEAVE', size: 13, stroke: 3.5)),
+                      child: Center(
+                        child: BlockText(
+                          racing ? 'FORFEIT' : 'LEAVE',
+                          size: 13,
+                          stroke: 3.5,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -692,14 +861,27 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
     if (ok != true) return;
     try {
       await FriendsService.leave(widget.challengeId, _me);
-      if (racing) { await _validate(); return; }
+      if (racing) {
+        await _validate();
+        return;
+      }
       _exit();
     } catch (_) {
-      if (mounted) await _dialog('!', 'NOT CLOSED', 'Could not close the duel. Check your connection and retry.');
+      if (mounted)
+        await _dialog(
+          '!',
+          'NOT CLOSED',
+          'Could not close the duel. Check your connection and retry.',
+        );
     }
   }
 
-  Future<void> _dialog(String icon, String title, String body, {Color color = Rb.gold}) {
+  Future<void> _dialog(
+    String icon,
+    String title,
+    String body, {
+    Color color = Rb.gold,
+  }) {
     return showDialog(
       context: context,
       barrierDismissible: false,
@@ -717,7 +899,13 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
             children: [
               EmojiText(icon, style: const TextStyle(fontSize: 40)),
               const SizedBox(height: 6),
-              BlockText(title, size: 18, stroke: 4.5, color: color, align: TextAlign.center),
+              BlockText(
+                title,
+                size: 18,
+                stroke: 4.5,
+                color: color,
+                align: TextAlign.center,
+              ),
               const SizedBox(height: 6),
               BlockText(body, size: 12, stroke: 3, align: TextAlign.center),
               const SizedBox(height: 16),
@@ -779,43 +967,47 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
   }
 
   Widget _header(bool inRace) => Block(
-        color: Rb.slate,
-        edge: Rb.slateEdge,
-        depth: 6,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Row(
-          children: [
-            const Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: BlockText('⚔️ LIVE DUEL', size: 20, stroke: 4.5),
-              ),
-            ),
-            Block(
-              color: Rb.track,
-              edge: Rb.goldEdge,
-              depth: 3,
-              radius: 10,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: BlockText('${_target.toStringAsFixed(0)} KM • \u{1FA99}$_reward',
-                  size: 12, stroke: 1.5, color: Rb.gold),
-            ),
-            if (!_post) ...[
-              const SizedBox(width: 8),
-              PressBlock(
-                color: Rb.red,
-                edge: Rb.redEdge,
-                depth: 4,
-                radius: 10,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                onTap: _confirmLeave,
-                child: BlockText(inRace ? 'FORFEIT' : 'LEAVE', size: 10, stroke: 3),
-              ),
-            ],
-          ],
+    color: Rb.slate,
+    edge: Rb.slateEdge,
+    depth: 6,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    child: Row(
+      children: [
+        const Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: BlockText('⚔️ LIVE DUEL', size: 20, stroke: 4.5),
+          ),
         ),
-      );
+        Block(
+          color: Rb.track,
+          edge: Rb.goldEdge,
+          depth: 3,
+          radius: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: BlockText(
+            '${_target.toStringAsFixed(0)} KM • \u{1FA99}$_reward',
+            size: 12,
+            stroke: 1.5,
+            color: Rb.gold,
+          ),
+        ),
+        if (!_post) ...[
+          const SizedBox(width: 8),
+          PressBlock(
+            color: Rb.red,
+            edge: Rb.redEdge,
+            depth: 4,
+            radius: 10,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            onTap: _confirmLeave,
+            child: BlockText(inRace ? 'FORFEIT' : 'LEAVE', size: 10, stroke: 3),
+          ),
+        ],
+      ],
+    ),
+  );
 
   Widget _stage() {
     switch (_status) {
@@ -826,7 +1018,9 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
       case 'countdown':
         return _countdownView();
       case 'validating':
-        return _center('VALIDATING DUEL...\nRewards are pending until both players are verified.');
+        return _center(
+          'VALIDATING DUEL...\nRewards are pending until both players are verified.',
+        );
       case 'active':
       case 'done':
       case 'forfeit':
@@ -837,12 +1031,17 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
   }
 
   Widget _center(String t) => Center(
-        child: BlockText(t, size: 14, stroke: 3.5, align: TextAlign.center),
-      );
+    child: BlockText(t, size: 14, stroke: 3.5, align: TextAlign.center),
+  );
 
   // ── lobby ──
 
-  Widget _playerCard(String name, Map<String, dynamic>? data, bool ready, bool isMe) {
+  Widget _playerCard(
+    String name,
+    Map<String, dynamic>? data,
+    bool ready,
+    bool isMe,
+  ) {
     return Expanded(
       child: Block(
         color: ready ? const Color(0xFF1E6B45) : Rb.slate,
@@ -856,7 +1055,11 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
             const SizedBox(height: 8),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: BlockText(isMe ? 'YOU' : name.toUpperCase(), size: 14, stroke: 3.5),
+              child: BlockText(
+                isMe ? 'YOU' : name.toUpperCase(),
+                size: 14,
+                stroke: 3.5,
+              ),
             ),
             const SizedBox(height: 6),
             Block(
@@ -865,7 +1068,11 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
               depth: 3,
               radius: 8,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              child: BlockText(ready ? 'READY ✔' : 'NOT READY', size: 10.5, stroke: 3),
+              child: BlockText(
+                ready ? 'READY ✔' : 'NOT READY',
+                size: 10.5,
+                stroke: 3,
+              ),
             ),
           ],
         ),
@@ -902,18 +1109,40 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BlockText('FAIR PLAY RULES', size: 11, stroke: 3, color: Rb.gold),
+                BlockText(
+                  'FAIR PLAY RULES',
+                  size: 11,
+                  stroke: 3,
+                  color: Rb.gold,
+                ),
                 SizedBox(height: 6),
-                BlockText('Finish the target distance for the full duel prize. '
-                    'A forfeit pays only 10 coins/km, up to 20 coins, after 200 m.',
-                    size: 12, stroke: 1.5),
+                BlockText(
+                  'Finish the target distance for the full duel prize. '
+                  'No winner bonus on a forfeit. Valid activity rewards need at least 200 m.',
+                  size: 12,
+                  stroke: 1.5,
+                ),
                 SizedBox(height: 6),
-                BlockText('• Stay on this screen — leaving mid-race is a forfeit',
-                    size: 10.5, stroke: 2.5),
-                BlockText('• GPS only, no pausing, no timer-only runs', size: 10.5, stroke: 2.5),
-                BlockText('• Fake locations and vehicle speeds do not count',
-                    size: 10.5, stroke: 2.5),
-                BlockText('• First to the distance wins the \u{1FA99}', size: 10.5, stroke: 2.5),
+                BlockText(
+                  '• Stay on this screen — leaving mid-race is a forfeit',
+                  size: 10.5,
+                  stroke: 2.5,
+                ),
+                BlockText(
+                  '• GPS only, no pausing, no timer-only runs',
+                  size: 10.5,
+                  stroke: 2.5,
+                ),
+                BlockText(
+                  '• Fake locations and vehicle speeds do not count',
+                  size: 10.5,
+                  stroke: 2.5,
+                ),
+                BlockText(
+                  '• First to the distance wins the \u{1FA99}',
+                  size: 10.5,
+                  stroke: 2.5,
+                ),
               ],
             ),
           ),
@@ -922,8 +1151,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
             bothIn
                 ? 'Starting…'
                 : myReady
-                    ? 'Waiting for $_otherName to press READY…'
-                    : 'Press READY when you are at the start line.',
+                ? 'Waiting for $_otherName to press READY…'
+                : 'Press READY when you are at the start line.',
             size: 12,
             stroke: 3,
             align: TextAlign.center,
@@ -940,7 +1169,11 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
             child: SizedBox(
               width: double.infinity,
               child: Center(
-                child: BlockText(myReady ? 'CANCEL READY' : "I'M READY!", size: 18, stroke: 4.5),
+                child: BlockText(
+                  myReady ? 'CANCEL READY' : "I'M READY!",
+                  size: 18,
+                  stroke: 4.5,
+                ),
               ),
             ),
           ),
@@ -961,7 +1194,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
           const SizedBox(height: 14),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
-            transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
             child: BlockText(
               c <= 0 ? 'GO!' : '$c',
               key: ValueKey(c),
@@ -973,8 +1207,12 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
           const SizedBox(height: 14),
           BlockText('$_myName vs $_otherName', size: 13, stroke: 3.5),
           const SizedBox(height: 4),
-          const BlockText('Both of you start at the same moment.',
-              size: 11, stroke: 3, color: Color(0xFFB8BDC4)),
+          const BlockText(
+            'Both of you start at the same moment.',
+            size: 11,
+            stroke: 3,
+            color: Color(0xFFB8BDC4),
+          ),
         ],
       ),
     );
@@ -982,7 +1220,13 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
 
   // ── race ──
 
-  Widget _lane(String name, Map<String, dynamic>? data, double km, Color c, bool isMe) {
+  Widget _lane(
+    String name,
+    Map<String, dynamic>? data,
+    double km,
+    Color c,
+    bool isMe,
+  ) {
     final frac = (km / _target).clamp(0.0, 1.0).toDouble();
     return Block(
       color: Rb.slate,
@@ -994,60 +1238,74 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
         children: [
           Row(
             children: [
-              BlockText(isMe ? 'YOU' : name.toUpperCase(), size: 11, stroke: 3, maxLines: 1),
+              BlockText(
+                isMe ? 'YOU' : name.toUpperCase(),
+                size: 11,
+                stroke: 3,
+                maxLines: 1,
+              ),
               const Spacer(),
-              BlockText('${km.toStringAsFixed(2)} / ${_target.toStringAsFixed(0)} km',
-                  size: 11, stroke: 3, color: c),
+              BlockText(
+                '${km.toStringAsFixed(2)} / ${_target.toStringAsFixed(0)} km',
+                size: 11,
+                stroke: 3,
+                color: c,
+              ),
             ],
           ),
           const SizedBox(height: 6),
-          LayoutBuilder(builder: (context, box) {
-            const face = 40.0;
-            final x = (box.maxWidth - face) * frac;
-            return SizedBox(
-              height: face + 6,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: face / 2 - 3,
-                    child: Container(
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: Rb.track,
-                        borderRadius: BorderRadius.circular(4),
+          LayoutBuilder(
+            builder: (context, box) {
+              const face = 40.0;
+              final x = (box.maxWidth - face) * frac;
+              return SizedBox(
+                height: face + 6,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: face / 2 - 3,
+                      child: Container(
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: Rb.track,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    top: face / 2 - 3,
-                    child: Container(
-                      width: (box.maxWidth) * frac,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: c,
-                        borderRadius: BorderRadius.circular(4),
+                    Positioned(
+                      left: 0,
+                      top: face / 2 - 3,
+                      child: Container(
+                        width: (box.maxWidth) * frac,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: c,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
                     ),
-                  ),
-                  const Positioned(
-                    right: 0,
-                    top: 0,
-                    child: EmojiText('\u{1F3C1}', style: TextStyle(fontSize: 22)),
-                  ),
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 600),
-                    curve: Curves.easeOut,
-                    left: x,
-                    top: 0,
-                    child: HeroBust(data: data, size: face),
-                  ),
-                ],
-              ),
-            );
-          }),
+                    const Positioned(
+                      right: 0,
+                      top: 0,
+                      child: EmojiText(
+                        '\u{1F3C1}',
+                        style: TextStyle(fontSize: 22),
+                      ),
+                    ),
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOut,
+                      left: x,
+                      top: 0,
+                      child: HeroBust(data: data, size: face),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -1109,7 +1367,9 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
           const SizedBox(height: 10),
           if (_post)
             Block(
-              color: _ch?['winner'] == _me ? const Color(0xFF1E6B45) : const Color(0xFF5B3A9E),
+              color: _ch?['winner'] == _me
+                  ? const Color(0xFF1E6B45)
+                  : const Color(0xFF5B3A9E),
               edge: Colors.black,
               depth: 4,
               radius: 12,
@@ -1118,8 +1378,8 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
                 _ch?['winner'] == _me
                     ? '\u{1F3C6} YOU WON — run as far as you like, then save.'
                     : targetReached
-                        ? '\u{1F389} You finished ${_target.toStringAsFixed(0)} km too! Save your run.'
-                        : '\u{1F3C3} $_otherName won — keep going, ${(_target - _km).clamp(0.0, 99.0).toStringAsFixed(2)} km to your goal!',
+                    ? '\u{1F389} You finished ${_target.toStringAsFixed(0)} km too! Save your run.'
+                    : '\u{1F3C3} $_otherName won — keep going, ${(_target - _km).clamp(0.0, 99.0).toStringAsFixed(2)} km to your goal!',
                 size: 11.5,
                 stroke: 3,
                 align: TextAlign.center,
@@ -1151,10 +1411,20 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
                         edge: Rb.greenEdge,
                         depth: 4,
                         radius: 10,
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
-                        onTap: () => FriendsService.claimWin(widget.challengeId, _me, _km)
-                            .catchError((_) => false),
-                        child: const BlockText('CLAIM WIN', size: 13, stroke: 3.5),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8,
+                          horizontal: 14,
+                        ),
+                        onTap: () => FriendsService.claimWin(
+                          widget.challengeId,
+                          _me,
+                          _km,
+                        ).catchError((_) => false),
+                        child: const BlockText(
+                          'CLAIM WIN',
+                          size: 13,
+                          stroke: 3.5,
+                        ),
                       ),
                     ],
                   ],
@@ -1164,8 +1434,13 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
           if (_locError != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: BlockText(_locError!, size: 10.5, stroke: 3, align: TextAlign.center,
-                  color: const Color(0xFFFFB3B3)),
+              child: BlockText(
+                _locError!,
+                size: 10.5,
+                stroke: 3,
+                align: TextAlign.center,
+                color: const Color(0xFFFFB3B3),
+              ),
             ),
           const SizedBox(height: 14),
           if (_post)
@@ -1179,14 +1454,21 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: Center(
-                  child: BlockText(_saving ? 'SAVING…' : 'FINISH & SAVE RUN',
-                      size: 16, stroke: 4),
+                  child: BlockText(
+                    _saving ? 'SAVING…' : 'FINISH & SAVE RUN',
+                    size: 16,
+                    stroke: 4,
+                  ),
                 ),
               ),
             )
           else
-            const BlockText('Keep moving — the race is live!',
-                size: 11, stroke: 3, color: Color(0xFFB8BDC4)),
+            const BlockText(
+              'Keep moving — the race is live!',
+              size: 11,
+              stroke: 3,
+              color: Color(0xFFB8BDC4),
+            ),
         ],
       ),
     );

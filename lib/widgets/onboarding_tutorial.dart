@@ -18,8 +18,13 @@ class _TutorialStep {
   final String text;
   final String pose; // file in assets/images/guide/
   final double radius;
-  const _TutorialStep(this.target, this.title, this.text, this.pose,
-      {this.radius = 22});
+  const _TutorialStep(
+    this.target,
+    this.title,
+    this.text,
+    this.pose, {
+    this.radius = 22,
+  });
 }
 
 String _rankLine(RunMode m) =>
@@ -75,10 +80,9 @@ final List<_TutorialStep> _steps = [
     TutorialKeys.navShop,
     'HOW COINS WORK',
     'Coins \u{1FA99} are the only currency. Every run earns XP and coins: the '
-        'farther and faster you go, the more you get. Clearing levels, '
-        'daily quests and streaks give bonus coins. Spend them in the SHOP '
-        'on gear and new costumes. There is a daily coin limit, so run a '
-        'little every day!',
+        'distance earns 100 XP and 10 coins per km in every mode. Small daily, '
+        'weekly and duel bonuses help you save. Stars and activity milestones '
+        'unlock special gear. Choose your own pace and take rest days when needed.',
     'coach_2.png',
     radius: 14,
   ),
@@ -142,10 +146,13 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
   void initState() {
     super.initState();
     _move = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 380));
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+    );
     _pulse = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1400))
-      ..repeat();
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
     WidgetsBinding.instance.addPostFrameCallback((_) => _focus(0));
   }
 
@@ -160,8 +167,11 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
     final ctx = _steps[i].target.currentContext;
     if (ctx != null) {
       try {
-        await Scrollable.ensureVisible(ctx,
-            alignment: 0.35, duration: const Duration(milliseconds: 250));
+        await Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.35,
+          duration: const Duration(milliseconds: 250),
+        );
       } catch (_) {}
       await Future<void>.delayed(const Duration(milliseconds: 60));
     }
@@ -175,7 +185,10 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
     } else {
       final s = MediaQuery.of(context).size;
       next = Rect.fromCenter(
-          center: Offset(s.width / 2, s.height / 2), width: 200, height: 200);
+        center: Offset(s.width / 2, s.height / 2),
+        width: 200,
+        height: 200,
+      );
     }
 
     setState(() {
@@ -262,8 +275,9 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
     final mq = MediaQuery.of(context);
     final low = _to.center.dy > mq.size.height * 0.6;
     const s = 84.0;
-    final left =
-        (_to.center.dx - s / 2).clamp(4.0, mq.size.width - s - 4).toDouble();
+    final left = (_to.center.dx - s / 2)
+        .clamp(4.0, mq.size.width - s - 4)
+        .toDouble();
     final top = (low ? _to.top - s + 6 : _to.bottom - 10)
         .clamp(mq.padding.top + 4, mq.size.height - s - 4)
         .toDouble();
@@ -275,7 +289,9 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
       child: AnimatedBuilder(
         animation: _move,
         builder: (_, child) => Opacity(
-            opacity: Curves.easeIn.transform(_move.value), child: child),
+          opacity: Curves.easeIn.transform(_move.value),
+          child: child,
+        ),
         child: FxLoop(low ? Fx.arrowBounce : Fx.pointingHand),
       ),
     );
@@ -305,7 +321,8 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
                 height: 150,
                 width: 90,
                 child: Center(
-                    child: EmojiText('🧑‍🏫', style: TextStyle(fontSize: 64))),
+                  child: EmojiText('🧑‍🏫', style: TextStyle(fontSize: 64)),
+                ),
               ),
             ),
           ),
@@ -331,9 +348,14 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
                           depth: 3,
                           radius: 8,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          child: const BlockText('COACH HAKBANG',
-                              size: 9, stroke: 2.5),
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          child: const BlockText(
+                            'COACH HAKBANG',
+                            size: 9,
+                            stroke: 2.5,
+                          ),
                         ),
                         const Spacer(),
                         for (var i = 0; i < _steps.length; i++)
@@ -345,22 +367,24 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
                               color: i == _step
                                   ? Rb.green
                                   : const Color(0xFFB9BDC2),
-                              border:
-                                  Border.all(color: Colors.black, width: 2),
+                              border: Border.all(color: Colors.black, width: 2),
                             ),
                           ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    BlockText(step.title,
-                        size: 14, stroke: 3.5, color: Rb.blue),
+                    BlockText(
+                      step.title,
+                      size: 14,
+                      stroke: 3.5,
+                      color: Rb.blue,
+                    ),
                     const SizedBox(height: 4),
                     // typewriter text
                     TweenAnimationBuilder<int>(
                       key: ValueKey(_step),
                       tween: IntTween(begin: 0, end: step.text.length),
-                      duration:
-                          Duration(milliseconds: step.text.length * 16),
+                      duration: Duration(milliseconds: step.text.length * 16),
                       builder: (_, n, __) => Stack(
                         children: [
                           // invisible full text reserves the final height
@@ -381,12 +405,15 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
                         depth: 5,
                         radius: 10,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 18, vertical: 9),
+                          horizontal: 18,
+                          vertical: 9,
+                        ),
                         onTap: _next,
                         child: BlockText(
-                            last ? '[ CHOOSE MODE! ]' : '[ NEXT ]',
-                            size: 13,
-                            stroke: 3.5),
+                          last ? '[ CHOOSE MODE! ]' : '[ NEXT ]',
+                          size: 13,
+                          stroke: 3.5,
+                        ),
                       ),
                     ),
                   ],

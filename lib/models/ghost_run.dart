@@ -25,8 +25,7 @@ class GhostRun {
 
   String get paceText => _pace(secsPerKm);
 
-  String get label =>
-      'PB ${distanceKm.toStringAsFixed(2)} km @ $paceText/km';
+  String get label => 'PB ${distanceKm.toStringAsFixed(2)} km @ $paceText/km';
 
   static String _pace(double secsPerKm) {
     if (secsPerKm.isNaN || secsPerKm.isInfinite) return "--'--\"";
@@ -76,8 +75,8 @@ class GhostRun {
 /// Outcome of a ghost race, computed when the run ends.
 class GhostResult {
   final bool won;
-  final double gapKm;      // + = you were ahead at the finish
-  final double paceDelta;  // seconds per km faster (+) / slower (-) than ghost
+  final double gapKm; // + = you were ahead at the finish
+  final double paceDelta; // seconds per km faster (+) / slower (-) than ghost
 
   const GhostResult({
     required this.won,
@@ -85,7 +84,8 @@ class GhostResult {
     required this.paceDelta,
   });
 
-  static const int winCoins = 150;
+  static const int winCoins = 0;
+  static const int winXp = 25;
 
   /// Null when the run was too short to judge.
   static GhostResult? judge(GhostRun? ghost, double km, int seconds) {
@@ -101,8 +101,8 @@ class GhostResult {
   }
 
   Map<String, dynamic> toMap() => {
-        'won': won,
-        'gap_m': (gapKm * 1000).round(),
-        'pace_delta_s': paceDelta.round(),
-      };
+    'won': won,
+    'gap_m': (gapKm * 1000).round(),
+    'pace_delta_s': paceDelta.round(),
+  };
 }

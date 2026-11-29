@@ -51,8 +51,13 @@ class HeroDef {
   /// "Earned" heroes unlock by themselves when [rule] is met.
   bool get isEarned => coinPrice == 0 && !starter;
 
-  String get rarityLabel =>
-      const ['STARTER', 'COMMON', 'RARE', 'EPIC', 'LEGENDARY'][rarity.clamp(0, 4)];
+  String get rarityLabel => const [
+    'STARTER',
+    'COMMON',
+    'RARE',
+    'EPIC',
+    'LEGENDARY',
+  ][rarity.clamp(0, 4)];
 }
 
 const String kDefaultHeroId = 'sprout';
@@ -89,12 +94,16 @@ String? genderKey(Object? gender) {
 
 /// Name shown for a hero: SPROUT is "SPROUT GIRL" for girl players.
 String heroDisplayName(HeroDef h, {bool? girl}) =>
-    h.id == kDefaultHeroId && (girl ?? HeroLook.meGirl) ? 'SPROUT GIRL' : h.name;
+    h.id == kDefaultHeroId && (girl ?? HeroLook.meGirl)
+    ? 'SPROUT GIRL'
+    : h.name;
 
 /// Art folder to draw [heroId] with. [girl] = that player's gender is
 /// female (null = the signed-in player's).
 String heroArtId(String heroId, {bool? girl}) =>
-    heroId == kDefaultHeroId && (girl ?? HeroLook.meGirl) ? kGirlSproutArt : heroId;
+    heroId == kDefaultHeroId && (girl ?? HeroLook.meGirl)
+    ? kGirlSproutArt
+    : heroId;
 
 // HOW HEROES ARE GOT (same ideas as Brawl Stars / Subway Surfers / Crossy Road:
 // a few free starters, cheap things you can buy in the first days, goals that
@@ -251,7 +260,7 @@ const List<HeroDef> kHeroes = [
     color: Color(0xFF6A4FC4),
     edge: Color(0xFF2E1F6B),
     coinPrice: 1000,
-    rule: UnlockRule(level: 6),
+    rule: UnlockRule(level: 6, km: 25),
     rarity: 3,
   ),
   HeroDef(
@@ -261,7 +270,7 @@ const List<HeroDef> kHeroes = [
     color: Color(0xFF4A6FA5),
     edge: Color(0xFF1A2E52),
     coinPrice: 1200,
-    rule: UnlockRule(level: 8),
+    rule: UnlockRule(level: 8, km: 25),
     rarity: 3,
   ),
   HeroDef(
@@ -271,7 +280,7 @@ const List<HeroDef> kHeroes = [
     color: Color(0xFF8A4FE0),
     edge: Color(0xFF3F1C7A),
     coinPrice: 1500,
-    rule: UnlockRule(stars: 5),
+    rule: UnlockRule(stars: 5, km: 25),
     rarity: 3,
   ),
 
@@ -282,7 +291,7 @@ const List<HeroDef> kHeroes = [
     tagline: 'Out of this world',
     color: Color(0xFF3FBF8A),
     edge: Color(0xFF14603F),
-    rule: UnlockRule(stars: 9),
+    rule: UnlockRule(stars: 9, km: 75),
     rarity: 4,
   ),
   HeroDef(
@@ -291,7 +300,7 @@ const List<HeroDef> kHeroes = [
     tagline: 'Born in the Abyss Citadel',
     color: Color(0xFFF07A1A),
     edge: Color(0xFF8A3A00),
-    rule: UnlockRule(stageId: 'stage_slayer'),
+    rule: UnlockRule(stageId: 'stage_slayer', km: 75),
     rarity: 4,
   ),
 ];
@@ -347,8 +356,8 @@ bool heroIsCostume(String heroId) => heroById(heroId)?.costume ?? false;
 /// assets/images/heroes/ember/overweight/arm_front.png
 String heroLayerAsset(String heroId, BodyTier tier, String layer) =>
     heroIsCostume(heroId)
-        ? 'assets/images/heroes/$heroId/full.png'
-        : 'assets/images/heroes/$heroId/${tier.id}/$layer.png';
+    ? 'assets/images/heroes/$heroId/full.png'
+    : 'assets/images/heroes/$heroId/${tier.id}/$layer.png';
 
 /// Body form label ("Obese") for previews.
 String heroTierLabel(BodyTier t) => t.label;

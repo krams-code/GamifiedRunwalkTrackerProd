@@ -7,11 +7,11 @@
 import 'package:flutter/material.dart';
 
 class DailyQuest {
-  final String id;          // Firestore key used in daily_quests_claimed map
+  final String id; // Firestore key used in daily_quests_claimed map
   final String title;
   final String description;
   final double thresholdKm; // distance in km required to complete
-  final int coinReward;  // coins awarded on completion
+  final int coinReward; // coins awarded on completion
   final IconData icon;
   final Color color;
 
@@ -35,31 +35,12 @@ class DailyQuest {
 /// system (run_tracking_screen + home_screen) adapts automatically.
 const List<DailyQuest> kDailyQuests = [
   DailyQuest(
-    id: 'morning_strider',
-    title: 'Morning Strider',
-    description: 'Run 3 km before 9 AM',
-    thresholdKm: 3.0,
-    coinReward: 300,
+    id: 'daily_distance_v3',
+    title: 'Daily Explorer',
+    description: 'Cover 2 km today',
+    thresholdKm: 2.0,
+    coinReward: 10,
     icon: Icons.wb_sunny,
     color: Color(0xFFFFD700),
-    beforeHour: 9,
-  ),
-  DailyQuest(
-    id: 'distance_warrior',
-    title: 'Distance Warrior',
-    description: 'Cover 5 km today',
-    thresholdKm: 5.0,
-    coinReward: 750,
-    icon: Icons.bolt,
-    color: Color(0xFF00FF41),
-  ),
-  DailyQuest(
-    id: 'elite_runner',
-    title: 'Elite Runner',
-    description: 'Cover 10 km today',
-    thresholdKm: 10.0,
-    coinReward: 1500,
-    icon: Icons.emoji_events,
-    color: Color(0xFFFF6B35),
   ),
 ];

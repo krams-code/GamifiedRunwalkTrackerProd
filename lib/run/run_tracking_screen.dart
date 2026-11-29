@@ -63,7 +63,6 @@ class RunTrackingScreen extends StatefulWidget {
 
 class _RunTrackingScreenState extends State<RunTrackingScreen>
     with TickerProviderStateMixin {
-
   // ── State machine ──────────────────────────────────────────────────────────
   _Phase _phase = _Phase.preRun;
 
@@ -148,9 +147,9 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
   List<ChallengeRecord> _summaryChallenges = [];
 
   // ── Ghost race (your own best run) ────────────────────────────────────────
-  GhostRun? _ghost;          // personal best, loaded for the pre-run screen
-  bool _ghostOn = true;      // player's opt-in
-  GhostRun? _raceGhost;      // the ghost locked in when this run started
+  GhostRun? _ghost; // personal best, loaded for the pre-run screen
+  bool _ghostOn = true; // player's opt-in
+  GhostRun? _raceGhost; // the ghost locked in when this run started
   GhostResult? _summaryGhost;
 
   Future<void> _loadGhost() async {
@@ -178,10 +177,7 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
       duration: const Duration(milliseconds: 500),
     );
 
-    _fade = CurvedAnimation(
-      parent: _fadeCtrl,
-      curve: Curves.easeOut,
-    );
+    _fade = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
 
     _fadeCtrl.forward();
 
@@ -212,13 +208,10 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  ActivityType get _detectedType =>
-      ActivityTypeExt.fromSpeed(_currentSpeedKmh);
+  ActivityType get _detectedType => ActivityTypeExt.fromSpeed(_currentSpeedKmh);
 
   ActivityType get _effectiveType =>
-      _currentSpeedKmh > 0.5
-          ? _detectedType
-          : _userPick;
+      _currentSpeedKmh > 0.5 ? _detectedType : _userPick;
 
   /// True while GPS reported real movement in the last few seconds.
   bool get _isMoving =>
@@ -274,7 +267,12 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     final reserved = await DuelCoordinator.I.beginSolo();
     _reservingActivity = false;
     if (!mounted) return;
-    if (!reserved) { _showSnack('Could not start: another activity is open or your connection is unavailable.'); return; }
+    if (!reserved) {
+      _showSnack(
+        'Could not start: another activity is open or your connection is unavailable.',
+      );
+      return;
+    }
     setState(() {
       _applyMode(mode);
       // Stage ranks get a briefing card first; Endless goes straight on.
@@ -288,8 +286,8 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     _userPick = mode.id == kNovice.id
         ? ActivityType.walk
         : mode.id == kSlayer.id
-            ? ActivityType.run
-            : ActivityType.jog;
+        ? ActivityType.run
+        : ActivityType.jog;
   }
 
   /// NEXT RANK on the summary: close it and land on the new rank's briefing.
@@ -300,9 +298,13 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     // the player already saw it unlocked: retire the NEW! badge
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid != null) {
-      FirebaseFirestore.instance.collection('users').doc(uid).update({
-        'stage_seen': FieldValue.arrayUnion([next.id]),
-      }).catchError((_) {});
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .update({
+            'stage_seen': FieldValue.arrayUnion([next.id]),
+          })
+          .catchError((_) {});
     }
     await _onSummaryDone();
   }
@@ -344,8 +346,10 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
       _firstFix = Completer<void>();
       _startGpsStream();
       // a first fix gives the run its exact start point; never wait forever
-      await _firstFix!.future
-          .timeout(const Duration(seconds: 10), onTimeout: () {});
+      await _firstFix!.future.timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {},
+      );
     }
     // keep the loader up long enough to be seen (no black flash)
     final shown = DateTime.now().difference(shownAt);
@@ -393,17 +397,20 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
   Future<bool> _requestPermission() async {
     _permIssue = null;
     try {
-      if (!await Geolocator.isLocationServiceEnabled()
-          .timeout(const Duration(seconds: 6), onTimeout: () => true)) {
+      if (!await Geolocator.isLocationServiceEnabled().timeout(
+        const Duration(seconds: 6),
+        onTimeout: () => true,
+      )) {
         _permIssue = 'service';
         return false;
       }
 
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission()
-            .timeout(const Duration(seconds: 20),
-                onTimeout: () => LocationPermission.denied);
+        permission = await Geolocator.requestPermission().timeout(
+          const Duration(seconds: 20),
+          onTimeout: () => LocationPermission.denied,
+        );
       }
       if (permission == LocationPermission.deniedForever) {
         _permIssue = 'forever';
@@ -429,7 +436,8 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     if (!kIsWeb) {
       var opened = false;
       try {
-        opened = (_permIssue == 'service' &&
+        opened =
+            (_permIssue == 'service' &&
                 defaultTargetPlatform == TargetPlatform.android)
             ? await Geolocator.openLocationSettings()
             : await Geolocator.openAppSettings();
@@ -441,30 +449,30 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
     final steps = _permIssue == 'service'
         ? (ios
-            ? '1. Open the Settings app.\n'
-                '2. Privacy & Security → Location Services.\n'
-                '3. Turn Location Services ON.\n'
-                '4. Come back and tap TRY AGAIN.'
-            : '1. Swipe down from the top of the screen.\n'
-                '2. Turn Location ON.\n'
-                '3. Come back and tap TRY AGAIN.')
+              ? '1. Open the Settings app.\n'
+                    '2. Privacy & Security → Location Services.\n'
+                    '3. Turn Location Services ON.\n'
+                    '4. Come back and tap TRY AGAIN.'
+              : '1. Swipe down from the top of the screen.\n'
+                    '2. Turn Location ON.\n'
+                    '3. Come back and tap TRY AGAIN.')
         : kIsWeb
-            ? (ios
-                ? '1. Open the Settings app.\n'
+        ? (ios
+              ? '1. Open the Settings app.\n'
                     '2. Privacy & Security → Location Services.\n'
                     '3. Tap "Safari Websites" → choose "While Using the App".\n'
                     '4. In Safari, tap "aA" next to the address → Website '
                     'Settings → Location → Allow.\n'
                     '5. Come back and tap TRY AGAIN.'
-                : '1. Tap the lock / settings icon next to the web address.\n'
+              : '1. Tap the lock / settings icon next to the web address.\n'
                     '2. Permissions → Location → Allow.\n'
                     '3. Come back and tap TRY AGAIN.')
-            : (ios
-                ? '1. Open the Settings app.\n'
+        : (ios
+              ? '1. Open the Settings app.\n'
                     '2. Scroll down and tap HakbangHero.\n'
                     '3. Location → "While Using the App".\n'
                     '4. Come back and tap TRY AGAIN.'
-                : '1. Open Settings → Apps → HakbangHero.\n'
+              : '1. Open Settings → Apps → HakbangHero.\n'
                     '2. Permissions → Location → Allow.\n'
                     '3. Come back and tap TRY AGAIN.');
 
@@ -482,8 +490,12 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BlockText('TURN ON LOCATION',
-                  size: 18, stroke: 4, align: TextAlign.center),
+              const BlockText(
+                'TURN ON LOCATION',
+                size: 18,
+                stroke: 4,
+                align: TextAlign.center,
+              ),
               const SizedBox(height: 10),
               Text(
                 steps,
@@ -505,7 +517,8 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
                 child: const SizedBox(
                   width: double.infinity,
                   child: Center(
-                      child: BlockText('GOT IT', size: 14, stroke: 3.5)),
+                    child: BlockText('GOT IT', size: 14, stroke: 3.5),
+                  ),
                 ),
               ),
             ],
@@ -525,25 +538,25 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     final msg = _permIssue == 'service'
         ? 'Location services are turned off on this device.'
         : forever
-            ? 'Location is blocked for HakbangHero. Turn it on in your '
-                '${kIsWeb ? 'browser / phone' : 'phone'} settings, then tap TRY AGAIN.'
-            : 'Location permission was not given.';
+        ? 'Location is blocked for HakbangHero. Turn it on in your '
+              '${kIsWeb ? 'browser / phone' : 'phone'} settings, then tap TRY AGAIN.'
+        : 'Location permission was not given.';
 
     Widget btn(String label, Color c, Color e, VoidCallback onTap) => Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: PressBlock(
-            color: c,
-            edge: e,
-            depth: 5,
-            radius: 12,
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            onTap: onTap,
-            child: SizedBox(
-              width: double.infinity,
-              child: Center(child: BlockText(label, size: 14, stroke: 3.5)),
-            ),
-          ),
-        );
+      padding: const EdgeInsets.only(top: 8),
+      child: PressBlock(
+        color: c,
+        edge: e,
+        depth: 5,
+        radius: 12,
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        onTap: onTap,
+        child: SizedBox(
+          width: double.infinity,
+          child: Center(child: BlockText(label, size: 14, stroke: 3.5)),
+        ),
+      ),
+    );
 
     return SafeArea(
       child: Center(
@@ -560,8 +573,12 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const BlockText('LOCATION NEEDED',
-                      size: 18, stroke: 4, align: TextAlign.center),
+                  const BlockText(
+                    'LOCATION NEEDED',
+                    size: 18,
+                    stroke: 4,
+                    align: TextAlign.center,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     '$msg\n\nGPS measures your distance. The run has NOT '
@@ -576,25 +593,40 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
                   ),
                   if (_locTries > 1) ...[
                     const SizedBox(height: 6),
-                    BlockText('STILL BLOCKED (TRIED $_locTries TIMES)',
-                        size: 10.5,
-                        stroke: 2.5,
-                        color: const Color(0xFFFFB4A8),
-                        align: TextAlign.center),
+                    BlockText(
+                      'STILL BLOCKED (TRIED $_locTries TIMES)',
+                      size: 10.5,
+                      stroke: 2.5,
+                      color: const Color(0xFFFFB4A8),
+                      align: TextAlign.center,
+                    ),
                   ],
                   const SizedBox(height: 6),
                   btn('TRY AGAIN', Rb.blue, Rb.blueEdge, _checkLocation),
                   if (forever || _permIssue == 'service')
-                    btn(kIsWeb ? 'HOW TO TURN ON' : 'OPEN SETTINGS', Rb.gold,
-                        Rb.goldEdge, () => _openLocationSettings(context)),
-                  btn('RUN WITHOUT GPS (TIMER ONLY)', Rb.green, Rb.greenEdge, () {
-                    setState(() {
-                      _useGps = false;
-                      _phase = _Phase.countdown;
-                    });
-                  }),
-                  btn('BACK', const Color(0xFF6B7078), const Color(0xFF1B1D20),
-                      _cancelStart),
+                    btn(
+                      kIsWeb ? 'HOW TO TURN ON' : 'OPEN SETTINGS',
+                      Rb.gold,
+                      Rb.goldEdge,
+                      () => _openLocationSettings(context),
+                    ),
+                  btn(
+                    'RUN WITHOUT GPS (TIMER ONLY)',
+                    Rb.green,
+                    Rb.greenEdge,
+                    () {
+                      setState(() {
+                        _useGps = false;
+                        _phase = _Phase.countdown;
+                      });
+                    },
+                  ),
+                  btn(
+                    'BACK',
+                    const Color(0xFF6B7078),
+                    const Color(0xFF1B1D20),
+                    _cancelStart,
+                  ),
                 ],
               ),
             ),
@@ -672,24 +704,21 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     _timer?.cancel();
     ScreenAwake.on();
     _checkpoint();
-    _timer = Timer.periodic(
-      const Duration(milliseconds: 500),
-      (_) {
-        if (!mounted || _startedAt == null) return;
-        // wall clock: correct even after the screen was locked
-        final e = DateTime.now().difference(_startedAt!).inSeconds;
-        if (e == _elapsedSeconds) return;
-        setState(() {
-          _elapsedSeconds = e;
-          _activeSeconds = math.min(_activeSec.round(), _elapsedSeconds);
-          if (!_isMoving) _currentSpeedKmh = 0; // stopped: speed reads 0
-        });
-        if (e % 5 == 0) _checkpoint();
-        _tickChallenge();
-        _intervalCue();
-        _checkStageLimits();
-      },
-    );
+    _timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (!mounted || _startedAt == null) return;
+      // wall clock: correct even after the screen was locked
+      final e = DateTime.now().difference(_startedAt!).inSeconds;
+      if (e == _elapsedSeconds) return;
+      setState(() {
+        _elapsedSeconds = e;
+        _activeSeconds = math.min(_activeSec.round(), _elapsedSeconds);
+        if (!_isMoving) _currentSpeedKmh = 0; // stopped: speed reads 0
+      });
+      if (e % 5 == 0) _checkpoint();
+      _tickChallenge();
+      _intervalCue();
+      _checkStageLimits();
+    });
   }
 
   /// Save the run so far on the phone (see RunCheckpoint).
@@ -699,22 +728,24 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     if (uid == null || st == null || _phase != _Phase.tracking || _ending) {
       return;
     }
-    RunCheckpoint.save(RunCheckpoint(
-      uid: uid,
-      modeId: _mode.id,
-      startedAtMs: st.millisecondsSinceEpoch,
-      elapsedSeconds: _elapsedSeconds,
-      distanceKm: _distanceKm,
-      activeSec: _activeSec,
-      maxSpeedKmh: _maxSpeedKmh,
-      useGps: _useGps,
-      userPick: _userPick.index,
-      route: List<Map<String, double>>.of(_routePoints),
-      speeds: _speedSamples.length > 1500
-          ? _speedSamples.sublist(_speedSamples.length - 1500)
-          : List<double>.of(_speedSamples),
-      savedAtMs: DateTime.now().millisecondsSinceEpoch,
-    ));
+    RunCheckpoint.save(
+      RunCheckpoint(
+        uid: uid,
+        modeId: _mode.id,
+        startedAtMs: st.millisecondsSinceEpoch,
+        elapsedSeconds: _elapsedSeconds,
+        distanceKm: _distanceKm,
+        activeSec: _activeSec,
+        maxSpeedKmh: _maxSpeedKmh,
+        useGps: _useGps,
+        userPick: _userPick.index,
+        route: List<Map<String, double>>.of(_routePoints),
+        speeds: _speedSamples.length > 1500
+            ? _speedSamples.sublist(_speedSamples.length - 1500)
+            : List<double>.of(_speedSamples),
+        savedAtMs: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
   }
 
   /// On opening the run screen: offer to RESUME or SAVE a run that was cut
@@ -725,10 +756,16 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     final cp = await RunCheckpoint.load(uid);
     if (cp == null || !mounted || _phase != _Phase.preRun) return;
     if (!await DuelCoordinator.I.beginSolo()) {
-      if (mounted) _showSnack('Could not restore the run while another activity is open or offline.');
+      if (mounted)
+        _showSnack(
+          'Could not restore the run while another activity is open or offline.',
+        );
       return;
     }
-    if (!mounted) { await DuelCoordinator.I.endSolo(); return; }
+    if (!mounted) {
+      await DuelCoordinator.I.endSolo();
+      return;
+    }
     final canResume =
         DateTime.now().difference(cp.savedAt) <= RunCheckpoint.resumeWindow;
     final mode = RunMode.byId(cp.modeId) ?? kEndless;
@@ -736,20 +773,20 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     final secs = (cp.elapsedSeconds % 60).toString().padLeft(2, '0');
 
     Widget btn(String label, Color c, Color e, String value) => Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: SizedBox(
-            width: double.infinity,
-            child: PressBlock(
-              color: c,
-              edge: e,
-              depth: 5,
-              radius: 12,
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              onTap: () => Navigator.of(context, rootNavigator: true).pop(value),
-              child: Center(child: BlockText(label, size: 14, stroke: 3.5)),
-            ),
-          ),
-        );
+      padding: const EdgeInsets.only(top: 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: PressBlock(
+          color: c,
+          edge: e,
+          depth: 5,
+          radius: 12,
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          onTap: () => Navigator.of(context, rootNavigator: true).pop(value),
+          child: Center(child: BlockText(label, size: 14, stroke: 3.5)),
+        ),
+      ),
+    );
 
     final pick = await showDialog<String>(
       context: context,
@@ -768,7 +805,12 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
             children: [
               const EmojiText('\u{1F3C3}', style: TextStyle(fontSize: 44)),
               const SizedBox(height: 6),
-              const BlockText('UNFINISHED RUN', size: 22, stroke: 5, color: Rb.gold),
+              const BlockText(
+                'UNFINISHED RUN',
+                size: 22,
+                stroke: 5,
+                color: Rb.gold,
+              ),
               const SizedBox(height: 8),
               BlockText(
                 '${mode.name.toUpperCase()}  \u2022  ${cp.distanceKm.toStringAsFixed(2)} KM  \u2022  $mins:$secs\n'
@@ -781,8 +823,12 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
               if (canResume)
                 btn('\u25B6 RESUME RUN', Rb.green, Rb.greenEdge, 'resume'),
               btn('\u{1F4BE} SAVE IT NOW', Rb.blue, Rb.blueEdge, 'save'),
-              btn('DISCARD', const Color(0xFF6B7078), const Color(0xFF1B1D20),
-                  'discard'),
+              btn(
+                'DISCARD',
+                const Color(0xFF6B7078),
+                const Color(0xFF1B1D20),
+                'discard',
+              ),
             ],
           ),
         ),
@@ -798,8 +844,11 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
   }
 
   /// Put a checkpointed run back on screen, then keep running or save it.
-  Future<void> _resumeFrom(RunCheckpoint cp, RunMode mode,
-      {required bool saveNow}) async {
+  Future<void> _resumeFrom(
+    RunCheckpoint cp,
+    RunMode mode, {
+    required bool saveNow,
+  }) async {
     _applyMode(mode);
     if (cp.userPick >= 0 && cp.userPick < ActivityType.values.length) {
       _userPick = ActivityType.values[cp.userPick];
@@ -857,7 +906,9 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
   LocationSettings _locationSettings() {
     if (kIsWeb) {
       return const LocationSettings(
-          accuracy: LocationAccuracy.best, distanceFilter: 0);
+        accuracy: LocationAccuracy.best,
+        distanceFilter: 0,
+      );
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
       return AndroidSettings(
@@ -883,7 +934,9 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
       );
     }
     return const LocationSettings(
-        accuracy: LocationAccuracy.bestForNavigation, distanceFilter: 0);
+      accuracy: LocationAccuracy.bestForNavigation,
+      distanceFilter: 0,
+    );
   }
 
   /// Start listening to GPS (before the countdown, so the start point is
@@ -891,16 +944,17 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
   void _startGpsStream() {
     _positionSub?.cancel();
     _anchor = null;
-    _positionSub = Geolocator.getPositionStream(
-      locationSettings: _locationSettings(),
-    ).listen(
-      _onFix,
-      onError: (Object _) {
-        if (mounted && _phase == _Phase.tracking) {
-          _showSnack('GPS signal lost. The timer keeps running.');
-        }
-      },
-    );
+    _positionSub =
+        Geolocator.getPositionStream(
+          locationSettings: _locationSettings(),
+        ).listen(
+          _onFix,
+          onError: (Object _) {
+            if (mounted && _phase == _Phase.tracking) {
+              _showSnack('GPS signal lost. The timer keeps running.');
+            }
+          },
+        );
   }
 
   /// One GPS reading.
@@ -932,7 +986,11 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     }
 
     final meters = Geolocator.distanceBetween(
-        a.latitude, a.longitude, pos.latitude, pos.longitude);
+      a.latitude,
+      a.longitude,
+      pos.latitude,
+      pos.longitude,
+    );
     final minMove = (pos.accuracy * 0.5).clamp(3.0, 15.0);
     if (meters < minMove) return; // noise: keep the anchor
 
@@ -944,10 +1002,11 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
       return;
     }
     final reported = pos.speed * 3.6;
-    final speedKmh = (reported > 0.5 && reported <= RunRewards.maxKmh + 5
-            ? reported
-            : calcKmh)
-        .clamp(0.0, RunRewards.maxKmh);
+    final speedKmh =
+        (reported > 0.5 && reported <= RunRewards.maxKmh + 5
+                ? reported
+                : calcKmh)
+            .clamp(0.0, RunRewards.maxKmh);
     final km = meters / 1000.0;
 
     setState(() {
@@ -968,7 +1027,8 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
         'lng': pos.longitude,
         // seconds since the start, for the pace of each kilometre
         if (t0 != null)
-          't': (DateTime.now().difference(t0).inMilliseconds / 100).round() / 10,
+          't':
+              (DateTime.now().difference(t0).inMilliseconds / 100).round() / 10,
       });
     });
     _anchor = pos;
@@ -1067,15 +1127,19 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     // finishes is simply abandoned (not counted).
     final challengeRecords = List<ChallengeRecord>.of(_challenge.records);
     final bonusXp = _challenge.bonusXp;
-    final bonusCoins = _challenge.bonusCoins;
     final lootChests = _challenge.lootChests;
     _summaryChallenges = challengeRecords;
 
     // Ghost race result (null when not racing or the run was too short).
-    final ghostResult =
-        GhostResult.judge(_raceGhost, _distanceKm, _elapsedSeconds);
+    final ghostResult = GhostResult.judge(
+      _raceGhost,
+      _distanceKm,
+      _elapsedSeconds,
+    );
     _summaryGhost = ghostResult;
-    final ghostCoins = ghostResult?.won == true ? GhostResult.winCoins : 0;
+    final ghostXp = ghostResult?.won == true && _distanceKm >= 0.5
+        ? GhostResult.winXp
+        : 0;
 
     // Walk / jog / run from the AVERAGE MOVING SPEED (distance / moving
     // time). A vote over single GPS readings let every stop, crossing and
@@ -1091,12 +1155,14 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     // not saved, so they give no rewards, streak days, badges or rank clears.
     String? notCounted;
     if (_distanceKm < RunRewards.minCountKm) {
-      notCounted = 'TOO SHORT TO COUNT\nRuns under '
+      notCounted =
+          'TOO SHORT TO COUNT\nRuns under '
           '${(RunRewards.minCountKm * 1000).round()} m are not saved, so they '
           'give no rewards, streak days or badges.';
     } else if (avgKmh > RunRewards.maxAvgRunKmh) {
-      notCounted = 'LOOKS LIKE A RIDE\nYour average moving speed was '
-          '${avgKmh.toStringAsFixed(1)} km/h, faster than running. Bike or '
+      notCounted =
+          'LOOKS LIKE A RIDE\nYour average moving speed was '
+          '${avgKmh.toStringAsFixed(1)} km/h, above this app’s eligibility limit. '
           'vehicle trips are not counted.';
     }
     _notCounted = notCounted;
@@ -1109,26 +1175,26 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     }
     final counted = notCounted == null;
 
-    // Mode multiplier: Novice 1.0x, Vanguard 1.5x, Slayer 2.5x, Free Run 0.8x.
+    // Every mode uses the same distance rewards.
     final mult = _mode.rewardMult;
 
-    // Reward = verified distance + MOVING time + pace bonus (utils/rewards.dart)
+    // Reward = eligible distance plus small fixed XP achievements.
     final xp = !counted
         ? 0
         : RunRewards.xp(
             km: _distanceKm,
             activeSeconds: _activeSeconds,
             mult: mult,
-            bonusXp: bonusXp.round(),
+            bonusXp: bonusXp + ghostXp,
           );
 
     final coins = !counted ? 0 : RunRewards.coins(km: _distanceKm, mult: mult);
 
     // Challenge bonus coins scale with the mode; the ghost prize stays fixed.
-    final modeBonus = (bonusCoins * mult).round();
 
     // the real start (also the run id), even for a run saved after a restart
-    final sessionStart = _startedAt ??
+    final sessionStart =
+        _startedAt ??
         DateTime.now().subtract(Duration(seconds: _elapsedSeconds));
     final sessionEnd = sessionStart.add(Duration(seconds: _elapsedSeconds));
 
@@ -1138,19 +1204,10 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
       userPick: finalType,
       startTime: sessionStart,
       endTime: sessionEnd,
-      distanceKm:
-          double.parse(
-        _distanceKm.toStringAsFixed(3),
-      ),
+      distanceKm: double.parse(_distanceKm.toStringAsFixed(3)),
       durationSeconds: _elapsedSeconds,
-      avgSpeedKmh:
-          double.parse(
-        _avgSpeed.toStringAsFixed(2),
-      ),
-      maxSpeedKmh:
-          double.parse(
-        _maxSpeedKmh.toStringAsFixed(2),
-      ),
+      avgSpeedKmh: double.parse(_avgSpeed.toStringAsFixed(2)),
+      maxSpeedKmh: double.parse(_maxSpeedKmh.toStringAsFixed(2)),
       xpEarned: xp,
       coinsEarned: coins,
       routePoints: _routePoints,
@@ -1169,7 +1226,8 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
       for (var r = 0; r < RunMode.intervalRounds; r++) {
         fastTotal += _fastKm[r];
         final fastDone =
-            _elapsedSeconds >= r * RunMode.intervalCycle + RunMode.intervalFastSeconds;
+            _elapsedSeconds >=
+            r * RunMode.intervalCycle + RunMode.intervalFastSeconds;
         if (fastDone && _fastKm[r] >= 0.03) {
           final pace = (RunMode.intervalFastSeconds / _fastKm[r]).round();
           if (best == 0 || pace < best) best = pace;
@@ -1177,7 +1235,9 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
       }
       interval = {
         'rounds': math.min(
-            RunMode.intervalRounds, _elapsedSeconds ~/ RunMode.intervalCycle),
+          RunMode.intervalRounds,
+          _elapsedSeconds ~/ RunMode.intervalCycle,
+        ),
         'fast_km': double.parse(fastTotal.toStringAsFixed(3)),
         if (best > 0) 'best_fast_pace_s': best,
       };
@@ -1211,8 +1271,8 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
         ghost: ghostResult?.toMap(),
         xp: xp,
         coins: coins,
-        // each Pace Keeper loot chest opens into coins
-        bonusCoins: modeBonus + ghostCoins + lootChests * RunRewards.lootChestCoins,
+        // Challenge achievements grant XP; distance alone determines base coins.
+        bonusCoins: 0,
         lootChests: lootChests,
         elapsedSeconds: _elapsedSeconds,
         interval: interval,
@@ -1230,15 +1290,18 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
       }
       RunCloud.stash(payload);
       try {
-        final xpBefore = (UserDoc.instance.snapshotFor(user.uid)?.data()?['xp']
-                as num?)
-            ?.toInt();
+        final xpBefore =
+            (UserDoc.instance.snapshotFor(user.uid)?.data()?['xp'] as num?)
+                ?.toInt();
         final r = await RunSaver.save(payload).timeout(RunSaver.timeout);
         safeToClear = true;
         _awardedXp = r.awardedXp;
         _awardedCoins = r.awardedCoins;
-        if (r.late) _saveNotice = 'HISTORY ONLY: this run overlaps a run already counted. No rewards added.';
-        if (r.duplicate) _saveNotice = 'ALREADY SAVED: no rewards were added twice.';
+        if (r.late)
+          _saveNotice =
+              'HISTORY ONLY: this run overlaps a run already counted. No rewards added.';
+        if (r.duplicate)
+          _saveNotice = 'ALREADY SAVED: no rewards were added twice.';
         try {
           await RunOutbox.remove(user.uid, payload.id);
         } catch (e) {
@@ -1247,12 +1310,14 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
         RunCloud.done(user.uid, payload.id);
         if (xpBefore != null && !r.duplicate && !r.late) {
           final before = LevelProgress.fromXp(xpBefore).level;
-          final after = LevelProgress.fromXp(xpBefore + xp).level;
+          final after = LevelProgress.fromXp(xpBefore + r.awardedXp).level;
           _levelUpTo = after > before ? after : null;
         }
         if (r.late && mounted) {
-          _showSnack('This run overlaps one already saved, so it was kept '
-              'in your history without rewards.');
+          _showSnack(
+            'This run overlaps one already saved, so it was kept '
+            'in your history without rewards.',
+          );
         }
         _newlyCompletedQuests = r.completedQuests;
         _stageStars = _mode.isTrial ? 0 : r.stars;
@@ -1275,7 +1340,8 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
             _retainedLocally = true;
             safeToClear = true;
           } catch (storageError) {
-            _saveError = '$_saveError; local storage also failed: $storageError';
+            _saveError =
+                '$_saveError; local storage also failed: $storageError';
             RunOutbox.lastError.value = _saveError;
           }
         }
@@ -1308,8 +1374,11 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
   /// Jingle for the finished run, then little extras for what it earned.
   void _playResultSounds() {
     Sound.I.music(null); // quiet the track so the jingle is heard
-    final won = !_savedOffline && _saveNotice == null &&
-        _notCounted == null && (_outcome == null || _outcomeGood);
+    final won =
+        !_savedOffline &&
+        _saveNotice == null &&
+        _notCounted == null &&
+        (_outcome == null || _outcomeGood);
     Sound.I.play(won ? Sfx.success : Sfx.fail);
     Future<void>.delayed(const Duration(milliseconds: 1300), () {
       if (_unlockedRank != null) {
@@ -1322,45 +1391,46 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     });
   }
 
-  void _showSummarySheet(
-    ActivitySession session,
-  ) {
+  void _showSummarySheet(ActivitySession session) {
     RunSummaryExport? confirmed;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       isDismissible: false,
-      builder: (_) => StatefulBuilder(builder: (_, update) => SessionSummarySheet(
-        session: session,
-        isSaving: _isSaving,
-        queued: confirmed == null && _savedOffline,
-        saveError: confirmed == null ? _saveError : null,
-        retainedLocally: _retainedLocally,
-        saveNotice: confirmed?.result == 'HISTORY ONLY'
-            ? 'HISTORY ONLY: this run overlaps a run already counted. No rewards added.' : _saveNotice,
-        awardedXp: confirmed?.xp ?? (_savedOffline ? null : _awardedXp),
-        awardedCoins: confirmed?.coins ?? (_savedOffline ? null : _awardedCoins),
-        exportOwnerUid: _exportOwnerUid,
-        exportRunId: _exportRunId,
-        onExportConfirmed: (value) => update(() => confirmed = value),
-        notCounted: _notCounted,
-        intervalStats: _intervalStats,
-        intervalNewBest: _intervalNewBest,
-        completedQuests:
-            _newlyCompletedQuests,
-        challenges: _summaryChallenges,
-        ghostResult: _summaryGhost,
-        mode: _mode,
-        outcome: _outcome,
-        outcomeGood: _outcomeGood,
-        stars: _stageStars,
-        stageBonusCoins: _stageBonusCoins,
-        firstClear: _stageFirstClear,
-        unlockedRank: _unlockedRank,
-        onNextRank: _unlockedRank == null ? null : _onNextRank,
-        onDone: _onSummaryDone,
-      )),
+      builder: (_) => StatefulBuilder(
+        builder: (_, update) => SessionSummarySheet(
+          session: session,
+          isSaving: _isSaving,
+          queued: confirmed == null && _savedOffline,
+          saveError: confirmed == null ? _saveError : null,
+          retainedLocally: _retainedLocally,
+          saveNotice: confirmed?.result == 'HISTORY ONLY'
+              ? 'HISTORY ONLY: this run overlaps a run already counted. No rewards added.'
+              : _saveNotice,
+          awardedXp: confirmed?.xp ?? (_savedOffline ? null : _awardedXp),
+          awardedCoins:
+              confirmed?.coins ?? (_savedOffline ? null : _awardedCoins),
+          exportOwnerUid: _exportOwnerUid,
+          exportRunId: _exportRunId,
+          onExportConfirmed: (value) => update(() => confirmed = value),
+          notCounted: _notCounted,
+          intervalStats: _intervalStats,
+          intervalNewBest: _intervalNewBest,
+          completedQuests: _newlyCompletedQuests,
+          challenges: _summaryChallenges,
+          ghostResult: _summaryGhost,
+          mode: _mode,
+          outcome: _outcome,
+          outcomeGood: _outcomeGood,
+          stars: _stageStars,
+          stageBonusCoins: _stageBonusCoins,
+          firstClear: _stageFirstClear,
+          unlockedRank: _unlockedRank,
+          onNextRank: _unlockedRank == null ? null : _onNextRank,
+          onDone: _onSummaryDone,
+        ),
+      ),
     );
   }
 
@@ -1376,7 +1446,6 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
 
   /// Why the last run was not counted (too short / too fast), else null.
   String? _notCounted;
-
 
   /// DONE on the Session Summary.
   ///
@@ -1416,14 +1485,17 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
     if (lv != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        showRewardPopup(context,
-            emoji: '\u2B50',
-            title: 'LEVEL UP!',
-            subtitle: 'You reached LEVEL $lv.\nNew heroes and items may be unlocked!',
-            fx: Fx.levelBurst,
-            sound: Sfx.levelUp,
-            color: const Color(0xFF8A5A00),
-            edge: const Color(0xFF3A2600));
+        showRewardPopup(
+          context,
+          emoji: '\u2B50',
+          title: 'LEVEL UP!',
+          subtitle:
+              'You reached LEVEL $lv.\nNew heroes and items may be unlocked!',
+          fx: Fx.levelBurst,
+          sound: Sfx.levelUp,
+          color: const Color(0xFF8A5A00),
+          edge: const Color(0xFF3A2600),
+        );
       });
     }
 
@@ -1459,8 +1531,11 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
 
   void _showSnack(String msg) {
     if (!mounted) return;
-    showGameNotice(context, msg,
-        kind: msg.startsWith('GPS') ? NoticeKind.warning : NoticeKind.info);
+    showGameNotice(
+      context,
+      msg,
+      kind: msg.startsWith('GPS') ? NoticeKind.warning : NoticeKind.info,
+    );
   }
 
   // ── BUILD ──────────────────────────────────────────────────────────────────
@@ -1478,10 +1553,7 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
 
     return Scaffold(
       backgroundColor: Rb.bg,
-      body: FadeTransition(
-        opacity: _fade,
-        child: _buildCurrentPhase(),
-      ),
+      body: FadeTransition(opacity: _fade, child: _buildCurrentPhase()),
     );
   }
 
@@ -1495,8 +1567,9 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
           activityType: _userPick,
           onComplete: _beginCountdown,
           onSkip: _skipWarmUp,
-          onBack: () => setState(() =>
-              _phase = _mode.isStage ? _Phase.briefing : _Phase.preRun),
+          onBack: () => setState(
+            () => _phase = _mode.isStage ? _Phase.briefing : _Phase.preRun,
+          ),
         );
 
       case _Phase.locating:

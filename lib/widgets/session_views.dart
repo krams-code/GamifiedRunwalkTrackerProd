@@ -1,4 +1,3 @@
-import '../utils/rewards.dart';
 import 'package:flutter/material.dart';
 
 import 'package:hakbanghero/models/activity_model.dart';
@@ -44,6 +43,7 @@ class TrackingView extends StatelessWidget {
   final double distanceKm;
   final String pace;
   final double maxSpeedKmh;
+
   /// END SESSION: ends tracking, saves the run and opens the summary card.
   final VoidCallback onFinish;
 
@@ -135,81 +135,92 @@ class TrackingView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         // On short screens the dashboard scrolls instead of overflowing.
-        child: LayoutBuilder(builder: (context, box) {
-        final textScale = MediaQuery.textScalerOf(context).scale(1);
-        final scrolling = box.maxHeight < (gpsStatus != 0 ? 560 : 480) ||
-            textScale > 1.5 || ghost != null;
-        final col = Column(
-          mainAxisSize: scrolling ? MainAxisSize.min : MainAxisSize.max,
-          children: [
-            // Activity type + GPS state. The time lives in the mode strip
-            // below (stage clock / free-run timer), so it isn't shown twice.
-            Wrap(
-              spacing: 8, runSpacing: 6, alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final textScale = MediaQuery.textScalerOf(context).scale(1);
+            final scrolling =
+                box.maxHeight < (gpsStatus != 0 ? 560 : 480) ||
+                textScale > 1.5 ||
+                ghost != null;
+            final col = Column(
+              mainAxisSize: scrolling ? MainAxisSize.min : MainAxisSize.max,
               children: [
-                Block(
-                  color: tc,
-                  edge: te,
-                  depth: 4,
-                  radius: 12,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: BlockText('${type.emoji} ${type.label.toUpperCase()}',
-                      size: 13, stroke: 3.5),
+                // Activity type + GPS state. The time lives in the mode strip
+                // below (stage clock / free-run timer), so it isn't shown twice.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Block(
+                      color: tc,
+                      edge: te,
+                      depth: 4,
+                      radius: 12,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: BlockText(
+                        '${type.emoji} ${type.label.toUpperCase()}',
+                        size: 13,
+                        stroke: 3.5,
+                      ),
+                    ),
+                    if (gpsStatus != 3) _gpsChip(),
+                    // no mode strip (shouldn't happen): keep a timer visible
+                    if (mode == null) ...[
+                      const SizedBox(width: 8),
+                      BlockText('\u23F1 $time', size: 18, stroke: 4),
+                    ],
+                  ],
                 ),
-                if (gpsStatus != 3) _gpsChip(),
-                // no mode strip (shouldn't happen): keep a timer visible
-                if (mode == null) ...[
-                  const SizedBox(width: 8),
-                  BlockText('\u23F1 $time', size: 18, stroke: 4),
+                if (ghost != null) ...[
+                  const SizedBox(height: 10),
+                  _ghostBanner(ghost!),
                 ],
-              ],
-            ),
-            if (ghost != null) ...[
-              const SizedBox(height: 10),
-              _ghostBanner(ghost!),
-            ],
-            if (mode != null) ...[
-              const SizedBox(height: 10),
-              _modeStrip(mode!),
-            ],
-            const SizedBox(height: 14),
+                if (mode != null) ...[
+                  const SizedBox(height: 10),
+                  _modeStrip(mode!),
+                ],
+                const SizedBox(height: 14),
 
-            // Middle: the running hero on top, the live map below (equal
-            // halves). Timer-only runs have no map, so the hero fills it.
-            _stageSlot(
-              _RunStage(
-                showMap: gpsStatus != 0,
-                routePoints: routePoints,
-                current: current,
-                moving: moving,
-                // Sprite-loop runner + parallax scenery. Speed 0 -> idle;
-                // the stance and frame rate follow the real GPS speed.
-                hero: LiveTrackerAnimation(
-                  currentUserSpeedKmh: moving ? speedKmh : 0,
-                  boost: boost,
-                  mapAsset: mode?.mapAsset,
+                // Middle: the running hero on top, the live map below (equal
+                // halves). Timer-only runs have no map, so the hero fills it.
+                _stageSlot(
+                  _RunStage(
+                    showMap: gpsStatus != 0,
+                    routePoints: routePoints,
+                    current: current,
+                    moving: moving,
+                    // Sprite-loop runner + parallax scenery. Speed 0 -> idle;
+                    // the stance and frame rate follow the real GPS speed.
+                    hero: LiveTrackerAnimation(
+                      currentUserSpeedKmh: moving ? speedKmh : 0,
+                      boost: boost,
+                      mapAsset: mode?.mapAsset,
+                    ),
+                  ),
+                  scrolling,
                 ),
-              ),
-              scrolling,
-            ),
-            const SizedBox(height: 14),
+                const SizedBox(height: 14),
 
-            // Compact metrics keep the three running values together.
-            _metrics(context),
-            const SizedBox(height: 10),
+                // Compact metrics keep the three running values together.
+                _metrics(context),
+                const SizedBox(height: 10),
 
-            // Action footer: ONE full-width button (there is no pause).
-            // Press and HOLD so a stray tap mid-run can't end the session.
-            SizedBox(
-              width: double.infinity,
-              child: _HoldToEndButton(onComplete: onFinish),
-            ),
-          ],
-        );
-        return scrolling ? SingleChildScrollView(child: col) : col;
-        }),
+                // Action footer: ONE full-width button (there is no pause).
+                // Press and HOLD so a stray tap mid-run can't end the session.
+                SizedBox(
+                  width: double.infinity,
+                  child: _HoldToEndButton(onComplete: onFinish),
+                ),
+              ],
+            );
+            return scrolling ? SingleChildScrollView(child: col) : col;
+          },
+        ),
       ),
     );
   }
@@ -226,8 +237,12 @@ class TrackingView extends StatelessWidget {
           depth: 4,
           radius: 12,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: const BlockText('\u26A1 INTERVALS DONE!',
-              size: 14, stroke: 3.5, align: TextAlign.center),
+          child: const BlockText(
+            '\u26A1 INTERVALS DONE!',
+            size: 14,
+            stroke: 3.5,
+            align: TextAlign.center,
+          ),
         );
       }
       final fast = ph.fast;
@@ -244,13 +259,17 @@ class TrackingView extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: BlockText(
-                    fast ? '\u26A1 FAST! RUN HARD' : 'EASY \u2022 WALK / JOG',
-                    size: 15,
-                    stroke: 4),
+                  fast ? '\u26A1 FAST! RUN HARD' : 'EASY \u2022 WALK / JOG',
+                  size: 15,
+                  stroke: 4,
+                ),
               ),
             ),
-            BlockText('R${ph.round}/${RunMode.intervalRounds}  0:${ph.secondsLeft.toString().padLeft(2, '0')}',
-                size: 13, stroke: 3.5),
+            BlockText(
+              'R${ph.round}/${RunMode.intervalRounds}  0:${ph.secondsLeft.toString().padLeft(2, '0')}',
+              size: 13,
+              stroke: 3.5,
+            ),
           ],
         ),
       );
@@ -286,13 +305,19 @@ class TrackingView extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: BlockText('${m.emoji} ${m.name} \u2022 ${m.mapName}',
-                    size: 11, stroke: 3, maxLines: 1),
+                child: BlockText(
+                  '${m.emoji} ${m.name} \u2022 ${m.mapName}',
+                  size: 11,
+                  stroke: 3,
+                  maxLines: 1,
+                ),
               ),
-              BlockText('\u23F3 ${clockLeft ?? '--:--'}',
-                  size: 14,
-                  stroke: 3.5,
-                  color: clockLow ? const Color(0xFFFFE066) : Colors.white),
+              BlockText(
+                '\u23F3 ${clockLeft ?? '--:--'}',
+                size: 14,
+                stroke: 3.5,
+                color: clockLow ? const Color(0xFFFFE066) : Colors.white,
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -301,9 +326,10 @@ class TrackingView extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: BlockText(
-                '${distanceKm.toStringAsFixed(2)} / ${target.toStringAsFixed(1)} KM',
-                size: 10.5,
-                stroke: 3),
+              '${distanceKm.toStringAsFixed(2)} / ${target.toStringAsFixed(1)} KM',
+              size: 10.5,
+              stroke: 3,
+            ),
           ),
         ],
       ),
@@ -320,31 +346,33 @@ class TrackingView extends StatelessWidget {
     double f(double km) => (km / span).clamp(0.0, 1.0).toDouble();
 
     Widget lane(Color c, String icon, double frac) => SizedBox(
-          height: 18,
-          child: LayoutBuilder(builder: (context, box) {
-            final x = (box.maxWidth - 18) * frac;
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: Center(
-                    child: Container(
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: Colors.black38,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
+      height: 18,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final x = (box.maxWidth - 18) * frac;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: Center(
+                  child: Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: Colors.black38,
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
                 ),
-                Positioned(
-                  left: x,
-                  top: 0,
-                  child: EmojiText(icon, style: const TextStyle(fontSize: 15)),
-                ),
-              ],
-            );
-          }),
-        );
+              ),
+              Positioned(
+                left: x,
+                top: 0,
+                child: EmojiText(icon, style: const TextStyle(fontSize: 15)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
 
     return Block(
       color: ahead ? const Color(0xFF1E6B45) : const Color(0xFF7A2A2A),
@@ -362,8 +390,8 @@ class TrackingView extends StatelessWidget {
                 lead < 5
                     ? 'NECK AND NECK'
                     : ahead
-                        ? '$lead m AHEAD'
-                        : '$lead m BEHIND',
+                    ? '$lead m AHEAD'
+                    : '$lead m BEHIND',
                 size: 12,
                 stroke: 3.5,
                 color: ahead ? Rb.neon : const Color(0xFFFFB3B3),
@@ -382,43 +410,106 @@ class TrackingView extends StatelessWidget {
       ? SizedBox(height: gpsStatus != 0 ? 280 : 240, child: stage)
       : Expanded(child: stage);
 
-  Widget _metrics(BuildContext context) => LayoutBuilder(builder: (context, box) {
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    final columns = scale > 1.5 || box.maxWidth < 260 ? 1 : 3;
-    final cards = [
-      _stat('DISTANCE', distanceKm.toStringAsFixed(2), 'km', Rb.green, Rb.greenEdge),
-      _stat('AVG PACE', pace, '/km', Rb.blue, Rb.blueEdge),
-      _stat('MAX SPEED', maxSpeedKmh.toStringAsFixed(1), 'km/h', Rb.orange, Rb.orangeEdge),
-    ];
-    if (columns == 1) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var i = 0; i < cards.length; i++) ...[
-          if (i > 0) const SizedBox(height: 8), cards[i],
-        ],
-      ]);
-    }
-    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < cards.length; i++) ...[
-        if (i > 0) const SizedBox(width: 8), Expanded(child: cards[i]),
-      ],
-    ]));
-  });
+  Widget _metrics(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final columns = scale > 1.5 || box.maxWidth < 260 ? 1 : 3;
+      final cards = [
+        _stat(
+          'DISTANCE',
+          distanceKm.toStringAsFixed(2),
+          'km',
+          Rb.green,
+          Rb.greenEdge,
+        ),
+        _stat('AVG PACE', pace, '/km', Rb.blue, Rb.blueEdge),
+        _stat(
+          'MAX SPEED',
+          maxSpeedKmh.toStringAsFixed(1),
+          'km/h',
+          Rb.orange,
+          Rb.orangeEdge,
+        ),
+      ];
+      if (columns == 1) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < cards.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              cards[i],
+            ],
+          ],
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < cards.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: cards[i]),
+            ],
+          ],
+        ),
+      );
+    },
+  );
 
-  Widget _stat(String label, String value, String unit, Color color, Color edge) =>
-    ConstrainedBox(constraints: const BoxConstraints(minHeight: 76), child: Block(
-      color: color, edge: edge, depth: 4, radius: 12,
+  Widget _stat(
+    String label,
+    String value,
+    String unit,
+    Color color,
+    Color edge,
+  ) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 76),
+    child: Block(
+      color: color,
+      edge: edge,
+      depth: 4,
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(label, textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 5),
-        Wrap(spacing: 3, alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text(value, style: const TextStyle(color: Colors.black, fontSize: 24, fontWeight: FontWeight.w900)),
-          Text(unit, style: const TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w800)),
-        ]),
-      ]),
-    ));
-
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.black,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 3,
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              Text(
+                unit,
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 // ═════════════════════════════════════════════════════════════════════════
@@ -536,33 +627,37 @@ class _RunStageState extends State<_RunStage> {
   @override
   Widget build(BuildContext context) {
     if (!widget.showMap) return widget.hero;
-    return LayoutBuilder(builder: (context, box) {
-      const gap = 10.0;
-      final h = (box.maxHeight - gap).clamp(0.0, double.infinity);
-      final heroH = _mapBig ? h * 0.3 : h / 2;
-      return Column(children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          height: heroH,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _mapBig ? _toggle : null,
-            child: widget.hero,
-          ),
-        ),
-        const SizedBox(height: gap),
-        Expanded(
-          child: LiveRouteMap(
-            points: widget.routePoints,
-            current: widget.current,
-            moving: widget.moving,
-            big: _mapBig,
-            onToggleSize: _toggle,
-          ),
-        ),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 10.0;
+        final h = (box.maxHeight - gap).clamp(0.0, double.infinity);
+        final heroH = _mapBig ? h * 0.3 : h / 2;
+        return Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              height: heroH,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _mapBig ? _toggle : null,
+                child: widget.hero,
+              ),
+            ),
+            const SizedBox(height: gap),
+            Expanded(
+              child: LiveRouteMap(
+                points: widget.routePoints,
+                current: widget.current,
+                moving: widget.moving,
+                big: _mapBig,
+                onToggleSize: _toggle,
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -654,17 +749,19 @@ class SessionSummarySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Confetti + stars on a cleared stage or a finished Endless run.
-    final celebrate = !queued && saveNotice == null && notCounted == null && (outcomeGood ||
-        (mode?.isEndless ?? true) ||
-        completedQuests.isNotEmpty ||
-        unlockedRank != null);
+    final celebrate =
+        !queued &&
+        saveNotice == null &&
+        notCounted == null &&
+        (outcomeGood ||
+            (mode?.isEndless ?? true) ||
+            completedQuests.isNotEmpty ||
+            unlockedRank != null);
     return Stack(
       children: [
         _sheet(context),
         if (celebrate)
-          const Positioned.fill(
-            child: FxOnce(Fx.confetti, fit: BoxFit.cover),
-          ),
+          const Positioned.fill(child: FxOnce(Fx.confetti, fit: BoxFit.cover)),
       ],
     );
   }
@@ -672,7 +769,8 @@ class SessionSummarySheet extends StatelessWidget {
   /// A short, honest cheer line that matches how the run went.
   String _cheer() {
     if (unlockedRank != null) return 'NEW LEVEL OPEN! KEEP IT UP!';
-    if (outcome != null && !outcomeGood) return 'GOOD TRY! EVERY RUN MAKES YOU STRONGER.';
+    if (outcome != null && !outcomeGood)
+      return 'GOOD TRY! EVERY RUN MAKES YOU STRONGER.';
     final km = session.distanceKm;
     if (km >= 10) return 'WOW, 10 KM+! THAT IS A REAL ACHIEVEMENT!';
     if (km >= 5) return 'GREAT RUN! YOU WENT THE DISTANCE!';
@@ -683,283 +781,421 @@ class SessionSummarySheet extends StatelessWidget {
   Widget _sheet(BuildContext context) {
     final totalCoins = completedQuests.fold<int>(0, (s, q) => s + q.coinReward);
     return SafeArea(
-      child: LayoutBuilder(builder: (context, bounds) => Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: bounds.maxHeight - 10),
-          child: Block(
-            color: const Color(0xFF9A9EA3), edge: Colors.black,
-            depth: 6, radius: 20, padding: const EdgeInsets.all(12),
-            child: _summaryLayout(context, [
-              _bodySlot(context, Column(mainAxisSize: MainAxisSize.min, children: [
-                  Row(children: [
-                    const SizedBox(width: 64, height: 76,
-                      child: SessionAvatar(height: 72, stance: AvatarStance.victory)),
-                    const SizedBox(width: 10),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const BlockText('SESSION COMPLETE!', size: 20, stroke: 4, color: _yellow),
-                      const SizedBox(height: 4),
-                      Text('${session.type.label.toUpperCase()}  |  ${session.formattedDuration}',
-                        style: const TextStyle(color: Colors.black, fontSize: 13, fontWeight: FontWeight.w900)),
-                      if (mode != null) Text(mode!.name,
-                        style: const TextStyle(color: Colors.black, fontSize: 12, fontWeight: FontWeight.w800)),
-                    ])),
-                  ]),
-                  const SizedBox(height: 6),
-                  Text(_cheer(), textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.black, fontSize: 12, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
-                if (saveNotice != null) ...[
-                  const SizedBox(height: 10),
-                  BlockText(saveNotice!, size: 11, stroke: 3,
-                      align: TextAlign.center),
-                ],
-                if (queued) ...[
-                  const SizedBox(height: 10),
-                  Block(
-                    color: const Color(0xFF6B7078),
-                    edge: const Color(0xFF1B1D20),
-                    depth: 3,
-                    radius: 10,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 7),
-                    child: Column(
-                      children: [
-                        BlockText(
-                            !retainedLocally
-                                ? 'SAVE FAILED: the run could not be kept on this device.\n'
-                                    'Rewards have not been confirmed. Keep the app open.'
-                                : (saveError ?? '').startsWith('timeout') ||
-                                    (saveError ?? '').startsWith('unavailable')
-                                ? '\u{1F4E1} NO CONNECTION: run kept on your phone.\n'
-                                    'It sends by itself when you are back online.'
-                                : '\u26A0\uFE0F RUN NOT SAVED YET: kept on your phone.\n'
-                                    'Tap the SYNC bar on the RUN screen to retry.\n'
-                                    'Rewards below are pending until the save succeeds.',
-                            size: 10.5,
-                            stroke: 3,
-                            align: TextAlign.center),
-                        if (saveError != null) ...[
-                          const SizedBox(height: 4),
-                          SelectableText(
-                            'Reason: $saveError',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                color: Color(0xFFFFD7CF),
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700),
+      child: LayoutBuilder(
+        builder: (context, bounds) => Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: bounds.maxHeight - 10),
+            child: Block(
+              color: const Color(0xFF9A9EA3),
+              edge: Colors.black,
+              depth: 6,
+              radius: 20,
+              padding: const EdgeInsets.all(12),
+              child: _summaryLayout(context, [
+                _bodySlot(
+                  context,
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          const SizedBox(
+                            width: 64,
+                            height: 76,
+                            child: SessionAvatar(
+                              height: 72,
+                              stance: AvatarStance.victory,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const BlockText(
+                                  'SESSION COMPLETE!',
+                                  size: 20,
+                                  stroke: 4,
+                                  color: _yellow,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${session.type.label.toUpperCase()}  |  ${session.formattedDuration}',
+                                  style: const TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                if (mode != null)
+                                  Text(
+                                    mode!.name,
+                                    style: const TextStyle(
+                                      color: Colors.black,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ],
-                      ],
-                    ),
-                  ),
-                ],
-                if (notCounted != null) ...[
-                  const SizedBox(height: 10),
-                  Block(
-                    color: const Color(0xFF7A2A2A),
-                    edge: const Color(0xFF2E0E0E),
-                    depth: 3,
-                    radius: 10,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: BlockText(notCounted!,
-                          size: 11, stroke: 3, align: TextAlign.center),
-                    ),
-                  ),
-                ],
-
-                Row(children: [
-                  _cell('DISTANCE',
-                      '${session.distanceKm.toStringAsFixed(2)} km'),
-                  _cell('AVG PACE', session.formattedPace),
-                ]),
-                const SizedBox(height: 8),
-                Row(children: [
-                  _cell('MAX SPEED',
-                      '${session.maxSpeedKmh.toStringAsFixed(1)} km/h'),
-                  _cell('AVG SPEED',
-                      '${session.avgSpeedKmh.toStringAsFixed(1)} km/h'),
-                ]),
-                const SizedBox(height: 12),
-
-
-                // Rewards area — spotlighted by the Phase 2 tutorial (step 4)
-                KeyedSubtree(
-                  key: TutorialKeys.rewards,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                Block(
-                  color: Rb.gold, edge: Rb.goldEdge, depth: 4,
-                  radius: 12, gloss: true, padding: const EdgeInsets.all(10),
-                  child: Wrap(spacing: 18, runSpacing: 6,
-                    alignment: WrapAlignment.spaceEvenly, crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text('+${awardedXp ?? session.xpEarned} XP',
-                        style: const TextStyle(color: Colors.black, fontSize: 17, fontWeight: FontWeight.w900)),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        const SizedBox(width: 24, height: 24, child: FxLoop(Fx.coinSpin)),
-                        const SizedBox(width: 4),
-                        Flexible(child: Text('+${awardedCoins ?? session.coinsEarned} COINS',
-                          style: const TextStyle(color: Colors.black, fontSize: 17, fontWeight: FontWeight.w900))),
-                      ]),
-                    ]),
-                ),
-
-                  if (challenges.isNotEmpty || completedQuests.isNotEmpty)
-                    _details('CHALLENGES & QUESTS', [
-                if (challenges.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _challengePanel(),
-                ],
-
-                if (completedQuests.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Block(
-                    color: Rb.panel,
-                    edge: Rb.panelEdge,
-                    depth: 5,
-                    radius: 12,
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        BlockText(
-                          '🪙 QUEST${completedQuests.length > 1 ? 'S' : ''} COMPLETED!',
-                          size: 13,
-                          stroke: 3.5,
-                          color: Rb.neon,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _cheer(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
                         ),
-                        const SizedBox(height: 8),
-                        for (final q in completedQuests)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(children: [
-                              Icon(q.icon, color: q.color, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: BlockText(q.title,
-                                    size: 12, stroke: 3, color: q.color),
-                              ),
-                              BlockText('+${q.coinReward}',
-                                  size: 12, stroke: 3),
-                              const SizedBox(width: 2),
-                              const SizedBox(
-                                  width: 24, height: 24, child: FxOnce(Fx.gemPop)),
-                            ]),
+                      ),
+                      const SizedBox(height: 8),
+                      if (saveNotice != null) ...[
+                        const SizedBox(height: 10),
+                        BlockText(
+                          saveNotice!,
+                          size: 11,
+                          stroke: 3,
+                          align: TextAlign.center,
+                        ),
+                      ],
+                      if (queued) ...[
+                        const SizedBox(height: 10),
+                        Block(
+                          color: const Color(0xFF6B7078),
+                          edge: const Color(0xFF1B1D20),
+                          depth: 3,
+                          radius: 10,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
                           ),
-                        if (completedQuests.length > 1)
-                          Align(
-                            alignment: Alignment.centerRight,
+                          child: Column(
+                            children: [
+                              BlockText(
+                                !retainedLocally
+                                    ? 'SAVE FAILED: the run could not be kept on this device.\n'
+                                          'Rewards have not been confirmed. Keep the app open.'
+                                    : (saveError ?? '').startsWith('timeout') ||
+                                          (saveError ?? '').startsWith(
+                                            'unavailable',
+                                          )
+                                    ? '\u{1F4E1} NO CONNECTION: run kept on your phone.\n'
+                                          'It sends by itself when you are back online.'
+                                    : '\u26A0\uFE0F RUN NOT SAVED YET: kept on your phone.\n'
+                                          'Tap the SYNC bar on the RUN screen to retry.\n'
+                                          'Rewards below are pending until the save succeeds.',
+                                size: 10.5,
+                                stroke: 3,
+                                align: TextAlign.center,
+                              ),
+                              if (saveError != null) ...[
+                                const SizedBox(height: 4),
+                                SelectableText(
+                                  'Reason: $saveError',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFD7CF),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (notCounted != null) ...[
+                        const SizedBox(height: 10),
+                        Block(
+                          color: const Color(0xFF7A2A2A),
+                          edge: const Color(0xFF2E0E0E),
+                          depth: 3,
+                          radius: 10,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          child: SizedBox(
+                            width: double.infinity,
                             child: BlockText(
-                                'TOTAL +$totalCoins 🪙 COINS',
+                              notCounted!,
+                              size: 11,
+                              stroke: 3,
+                              align: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      ],
+
+                      Row(
+                        children: [
+                          _cell(
+                            'DISTANCE',
+                            '${session.distanceKm.toStringAsFixed(2)} km',
+                          ),
+                          _cell('AVG PACE', session.formattedPace),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _cell(
+                            'MAX SPEED',
+                            '${session.maxSpeedKmh.toStringAsFixed(1)} km/h',
+                          ),
+                          _cell(
+                            'AVG SPEED',
+                            '${session.avgSpeedKmh.toStringAsFixed(1)} km/h',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Rewards area — spotlighted by the Phase 2 tutorial (step 4)
+                      KeyedSubtree(
+                        key: TutorialKeys.rewards,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Block(
+                              color: Rb.gold,
+                              edge: Rb.goldEdge,
+                              depth: 4,
+                              radius: 12,
+                              gloss: true,
+                              padding: const EdgeInsets.all(10),
+                              child: Wrap(
+                                spacing: 18,
+                                runSpacing: 6,
+                                alignment: WrapAlignment.spaceEvenly,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    '+${awardedXp ?? session.xpEarned} XP',
+                                    style: const TextStyle(
+                                      color: Colors.black,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: FxLoop(Fx.coinSpin),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          '+${awardedCoins ?? session.coinsEarned} COINS',
+                                          style: const TextStyle(
+                                            color: Colors.black,
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            if (challenges.isNotEmpty ||
+                                completedQuests.isNotEmpty)
+                              _details('CHALLENGES & QUESTS', [
+                                if (challenges.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  _challengePanel(),
+                                ],
+
+                                if (completedQuests.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Block(
+                                    color: Rb.panel,
+                                    edge: Rb.panelEdge,
+                                    depth: 5,
+                                    radius: 12,
+                                    padding: const EdgeInsets.all(10),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        BlockText(
+                                          '🪙 QUEST${completedQuests.length > 1 ? 'S' : ''} COMPLETED!',
+                                          size: 13,
+                                          stroke: 3.5,
+                                          color: Rb.neon,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        for (final q in completedQuests)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 6,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  q.icon,
+                                                  color: q.color,
+                                                  size: 18,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: BlockText(
+                                                    q.title,
+                                                    size: 12,
+                                                    stroke: 3,
+                                                    color: q.color,
+                                                  ),
+                                                ),
+                                                BlockText(
+                                                  '+${q.coinReward}',
+                                                  size: 12,
+                                                  stroke: 3,
+                                                ),
+                                                const SizedBox(width: 2),
+                                                const SizedBox(
+                                                  width: 24,
+                                                  height: 24,
+                                                  child: FxOnce(Fx.gemPop),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        if (completedQuests.length > 1)
+                                          Align(
+                                            alignment: Alignment.centerRight,
+                                            child: BlockText(
+                                              'TOTAL +$totalCoins 🪙 COINS',
+                                              size: 12,
+                                              stroke: 3,
+                                              color: Rb.neon,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ]),
+                          ],
+                        ),
+                      ),
+
+                      if (mode != null || intervalStats != null)
+                        _details('MODE & INTERVAL RESULTS', [
+                          if (mode != null) ...[
+                            const SizedBox(height: 10),
+                            _modeRow(mode!),
+                          ],
+                          if (intervalStats != null) ...[
+                            const SizedBox(height: 10),
+                            _intervalRow(intervalStats!),
+                          ],
+                        ]),
+                      if (unlockedRank != null ||
+                          ghostResult != null ||
+                          duelRewards.isNotEmpty)
+                        _details('UNLOCKS, GHOST & DUELS', [
+                          if (unlockedRank != null) ...[
+                            const SizedBox(height: 10),
+                            _unlockBanner(unlockedRank!),
+                          ],
+                          if (ghostResult != null) ...[
+                            const SizedBox(height: 10),
+                            _ghostResultRow(ghostResult!),
+                          ],
+                          for (final g in duelRewards) ...[
+                            const SizedBox(height: 10),
+                            Block(
+                              color: const Color(0xFF7A3B0A),
+                              edge: const Color(0xFF3A1B00),
+                              depth: 4,
+                              radius: 10,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              child: BlockText(
+                                '\u2694\uFE0F DUEL WON! +\u{1FA99}$g',
                                 size: 12,
                                 stroke: 3,
-                                color: Rb.neon),
+                                align: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        ]),
+                      if (RouteMiniMap.hasRoute(session.routePoints))
+                        _details('ROUTE & SPLITS', [
+                          if (RouteMiniMap.hasRoute(session.routePoints)) ...[
+                            const SizedBox(height: 12),
+                            RouteMiniMap(
+                              points: session.routePoints,
+                              height: 170,
+                              showToggle: true,
+                            ),
+                            if (RouteSplitsTable.hasSplits(
+                              session.routePoints,
+                            )) ...[
+                              const SizedBox(height: 8),
+                              RouteSplitsTable(points: session.routePoints),
+                            ],
+                          ],
+                          const SizedBox(height: 12),
+                        ]),
+                      if (session.userPick != session.type) ...[
+                        const SizedBox(height: 12),
+                        Block(
+                          color: Rb.orange,
+                          edge: Rb.orangeEdge,
+                          depth: 4,
+                          radius: 10,
+                          padding: const EdgeInsets.all(8),
+                          child: BlockText(
+                            '⚡ You picked ${session.userPick.label} but GPS confirmed ${session.type.label}!',
+                            size: 11,
+                            stroke: 3,
+                            align: TextAlign.center,
                           ),
+                        ),
                       ],
-                    ),
-                  ),
-                ],
-
-
-                    ]),
                     ],
                   ),
                 ),
-
-
-                  if (mode != null || intervalStats != null)
-                    _details('MODE & INTERVAL RESULTS', [
-                if (mode != null) ...[
-                  const SizedBox(height: 10),
-                  _modeRow(mode!),
-                ],
-                if (intervalStats != null) ...[
-                  const SizedBox(height: 10),
-                  _intervalRow(intervalStats!),
-                ],
-
-                    ]),
-                  if (unlockedRank != null || ghostResult != null || duelRewards.isNotEmpty)
-                    _details('UNLOCKS, GHOST & DUELS', [
-                if (unlockedRank != null) ...[
-                  const SizedBox(height: 10),
-                  _unlockBanner(unlockedRank!),
-                ],
-                if (ghostResult != null) ...[
-                  const SizedBox(height: 10),
-                  _ghostResultRow(ghostResult!),
-                ],
-                for (final g in duelRewards) ...[
-                  const SizedBox(height: 10),
-                  Block(
-                    color: const Color(0xFF7A3B0A),
-                    edge: const Color(0xFF3A1B00),
-                    depth: 4,
-                    radius: 10,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    child: BlockText('\u2694\uFE0F DUEL WON! +\u{1FA99}$g',
-                        size: 12, stroke: 3, align: TextAlign.center),
+                const SizedBox(height: 8),
+                RunSummaryActions(
+                  ownerUid: exportOwnerUid,
+                  runId: exportRunId,
+                  onConfirmed: onExportConfirmed,
+                ),
+                const SizedBox(height: 8),
+                if (unlockedRank != null && onNextRank != null) ...[
+                  _action(
+                    'NEXT ${unlockedRank!.isTrial ? 'TRIAL' : 'RANK'}: ${unlockedRank!.name}',
+                    unlockedRank!.color,
+                    unlockedRank!.edge,
+                    isSaving ? null : onNextRank,
                   ),
+                  const SizedBox(height: 6),
                 ],
-
-                    ]),
-                  if (RouteMiniMap.hasRoute(session.routePoints))
-                    _details('ROUTE & SPLITS', [
-                if (RouteMiniMap.hasRoute(session.routePoints)) ...[
-                  const SizedBox(height: 12),
-                  RouteMiniMap(
-                      points: session.routePoints,
-                      height: 170,
-                      showToggle: true),
-                  if (RouteSplitsTable.hasSplits(session.routePoints)) ...[
-                    const SizedBox(height: 8),
-                    RouteSplitsTable(points: session.routePoints),
-                  ],
-                ],
-                const SizedBox(height: 12),
-
-
-                    ]),
-                if (session.userPick != session.type) ...[
-                  const SizedBox(height: 12),
-                  Block(
-                    color: Rb.orange,
-                    edge: Rb.orangeEdge,
-                    depth: 4,
-                    radius: 10,
-                    padding: const EdgeInsets.all(8),
-                    child: BlockText(
-                      '⚡ You picked ${session.userPick.label} but GPS confirmed ${session.type.label}!',
-                      size: 11,
-                      stroke: 3,
-                      align: TextAlign.center,
-                    ),
-                  ),
-                ],
-
-
-                ]),
-              ),
-              const SizedBox(height: 8),
-              RunSummaryActions(ownerUid: exportOwnerUid, runId: exportRunId,
-                  onConfirmed: onExportConfirmed),
-              const SizedBox(height: 8),
-              if (unlockedRank != null && onNextRank != null) ...[
-                _action('NEXT ${unlockedRank!.isTrial ? 'TRIAL' : 'RANK'}: ${unlockedRank!.name}',
-                  unlockedRank!.color, unlockedRank!.edge, isSaving ? null : onNextRank),
-                const SizedBox(height: 6),
-              ],
-              _action(isSaving ? 'SAVING...' : 'DONE', Rb.green, Rb.greenEdge, isSaving ? null : onDone),
-            ]),
+                _action(
+                  isSaving ? 'SAVING...' : 'DONE',
+                  Rb.green,
+                  Rb.greenEdge,
+                  isSaving ? null : onDone,
+                ),
+              ]),
+            ),
           ),
         ),
-      )),
+      ),
     );
   }
 
@@ -969,24 +1205,50 @@ class SessionSummarySheet extends StatelessWidget {
 
   Widget _summaryLayout(BuildContext context, List<Widget> children) {
     final content = Column(mainAxisSize: MainAxisSize.min, children: children);
-    return _scrollAll(context) ? SingleChildScrollView(child: content) : content;
+    return _scrollAll(context)
+        ? SingleChildScrollView(child: content)
+        : content;
   }
 
   Widget _bodySlot(BuildContext context, Widget child) => _scrollAll(context)
-      ? child : Flexible(child: SingleChildScrollView(child: child));
+      ? child
+      : Flexible(child: SingleChildScrollView(child: child));
 
-  Widget _action(String label, Color color, Color edge, VoidCallback? onTap) => PressBlock(
-    color: color, edge: edge, depth: 4, radius: 12,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14), onTap: onTap,
-    child: SizedBox(width: double.infinity, child: Text(label, textAlign: TextAlign.center,
-      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900))),
-  );
+  Widget _action(String label, Color color, Color edge, VoidCallback? onTap) =>
+      PressBlock(
+        color: color,
+        edge: edge,
+        depth: 4,
+        radius: 12,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+        onTap: onTap,
+        child: SizedBox(
+          width: double.infinity,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      );
 
   Widget _details(String title, List<Widget> children) => ExpansionTile(
     tilePadding: const EdgeInsets.symmetric(horizontal: 4),
     childrenPadding: const EdgeInsets.only(bottom: 8),
-    title: Text(title, style: const TextStyle(color: Colors.black, fontSize: 12, fontWeight: FontWeight.w900)),
-    iconColor: Colors.black, collapsedIconColor: Colors.black,
+    title: Text(
+      title,
+      style: const TextStyle(
+        color: Colors.black,
+        fontSize: 12,
+        fontWeight: FontWeight.w900,
+      ),
+    ),
+    iconColor: Colors.black,
+    collapsedIconColor: Colors.black,
     children: children,
   );
 
@@ -1005,32 +1267,38 @@ class SessionSummarySheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const BlockText('⚡ SUDDEN QUESTS',
-              size: 13, stroke: 3.5, color: _yellow),
+          const BlockText(
+            '⚡ SUDDEN QUESTS',
+            size: 13,
+            stroke: 3.5,
+            color: _yellow,
+          ),
           const SizedBox(height: 8),
           for (final c in challenges)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Row(children: [
-                Expanded(
-                  child: BlockText(
-                    '${c.success ? '🏆' : '💥'} '
-                    '${c.kind == ChallengeKind.sprintBlitz ? 'SPRINT BLITZ' : 'PACE KEEPER'}',
+              child: Row(
+                children: [
+                  Expanded(
+                    child: BlockText(
+                      '${c.success ? '🏆' : '💥'} '
+                      '${c.kind == ChallengeKind.sprintBlitz ? 'SPRINT BLITZ' : 'PACE KEEPER'}',
+                      size: 12,
+                      stroke: 3,
+                      color: c.success ? Rb.neon : const Color(0xFFB8BDC4),
+                    ),
+                  ),
+                  BlockText(
+                    !c.success
+                        ? 'FAILED'
+                        : c.lootChest
+                        ? '+${c.bonusXp} XP'
+                        : '+${c.bonusXp} XP',
                     size: 12,
                     stroke: 3,
-                    color: c.success ? Rb.neon : const Color(0xFFB8BDC4),
                   ),
-                ),
-                BlockText(
-                  !c.success
-                      ? 'FAILED'
-                      : c.lootChest
-                          ? '+📦 ${RunRewards.lootChestCoins} 🪙'
-                          : '+${c.bonusXp} EXP  +${c.bonusCoins} 🪙',
-                  size: 12,
-                  stroke: 3,
-                ),
-              ]),
+                ],
+              ),
             ),
           if (chests > 0) ...[
             const SizedBox(height: 4),
@@ -1040,8 +1308,7 @@ class SessionSummarySheet extends StatelessWidget {
               depth: 5,
               radius: 12,
               gloss: true,
-              padding:
-                  const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
               child: SizedBox(
                 width: double.infinity,
                 child: Column(
@@ -1049,17 +1316,21 @@ class SessionSummarySheet extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: BlockText(
-                          chests > 1
-                              ? '📦 LOOT CHEST DETECTED! x$chests'
-                              : '📦 LOOT CHEST DETECTED!',
-                          size: 18,
-                          stroke: 4.5),
+                        chests > 1
+                            ? '📦 LOOT CHEST DETECTED! x$chests'
+                            : '📦 LOOT CHEST DETECTED!',
+                        size: 18,
+                        stroke: 4.5,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     BlockText(
-                        'Rare drop for hitting the target pace!  '
-                        '+${chests * RunRewards.lootChestCoins} \u{1FA99} COINS',
-                        size: 10, stroke: 2.5, align: TextAlign.center),
+                      'Rare drop for hitting the target pace!  '
+                      'XP already included in your activity reward',
+                      size: 10,
+                      stroke: 2.5,
+                      align: TextAlign.center,
+                    ),
                   ],
                 ),
               ),
@@ -1069,8 +1340,12 @@ class SessionSummarySheet extends StatelessWidget {
             const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerRight,
-              child: BlockText('BONUS +$xp EXP  +$gems 🪙 COINS',
-                  size: 11, stroke: 3, color: Rb.neon),
+              child: BlockText(
+                'CHALLENGE BONUS +$xp XP',
+                size: 11,
+                stroke: 3,
+                color: Rb.neon,
+              ),
             ),
           ],
         ],
@@ -1087,30 +1362,46 @@ class SessionSummarySheet extends StatelessWidget {
       radius: 12,
       gloss: true,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      child: Stack(children: [
-        const Positioned.fill(
-            child: FxOnce(Fx.unlockBurst, fit: BoxFit.cover)),
-        SizedBox(
-        width: double.infinity,
-        child: Column(
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: BlockText('\u{1F513} ${r.name} UNLOCKED!',
-                  size: 17, stroke: 4.5, color: const Color(0xFFFFD21F)),
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: FxOnce(Fx.unlockBurst, fit: BoxFit.cover),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: BlockText(
+                    '\u{1F513} ${r.name} UNLOCKED!',
+                    size: 17,
+                    stroke: 4.5,
+                    color: const Color(0xFFFFD21F),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                BlockText(
+                  '${r.mapName}  \u2022  ${r.rewardLabel}',
+                  size: 10.5,
+                  stroke: 3,
+                  align: TextAlign.center,
+                ),
+                if (r.requiresId == kNovice.id) ...[
+                  const SizedBox(height: 2),
+                  BlockText(
+                    '\u267E\uFE0F ENDLESS, \u26A1 INTERVAL & DISTANCE TRIALS are open too!',
+                    size: 10.5,
+                    stroke: 3,
+                    align: TextAlign.center,
+                    color: Rb.neon,
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 2),
-            BlockText('${r.mapName}  \u2022  ${r.multLabel} rewards',
-                size: 10.5, stroke: 3, align: TextAlign.center),
-            if (r.requiresId == kNovice.id) ...[
-              const SizedBox(height: 2),
-              BlockText('\u267E\uFE0F ENDLESS, \u26A1 INTERVAL & DISTANCE TRIALS are open too!',
-                  size: 10.5, stroke: 3, align: TextAlign.center, color: Rb.neon),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
-      ]),
     );
   }
 
@@ -1122,21 +1413,23 @@ class SessionSummarySheet extends StatelessWidget {
     final fastKm = (st['fast_km'] as num?)?.toDouble() ?? 0.0;
     final pace = (st['best_fast_pace_s'] as num?)?.toInt();
     Widget cell(String label, String value) => Expanded(
-          child: Column(
-            children: [
-              BlockText(label,
-                  size: 9.5,
-                  stroke: 2.5,
-                  align: TextAlign.center,
-                  color: const Color(0xFFBDEBFF)),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: BlockText(value, size: 16, stroke: 3.5),
-              ),
-            ],
+      child: Column(
+        children: [
+          BlockText(
+            label,
+            size: 9.5,
+            stroke: 2.5,
+            align: TextAlign.center,
+            color: const Color(0xFFBDEBFF),
           ),
-        );
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: BlockText(value, size: 16, stroke: 3.5),
+          ),
+        ],
+      ),
+    );
     return Block(
       color: const Color(0xFF0B6F8F),
       edge: const Color(0xFF053A4A),
@@ -1149,13 +1442,21 @@ class SessionSummarySheet extends StatelessWidget {
             children: [
               cell('ROUNDS', '$rounds/${RunMode.intervalRounds}'),
               cell('FAST KM', fastKm.toStringAsFixed(2)),
-              cell('BEST FAST PACE', pace == null ? '--' : '${_paceLabel(pace)}/km'),
+              cell(
+                'BEST FAST PACE',
+                pace == null ? '--' : '${_paceLabel(pace)}/km',
+              ),
             ],
           ),
           if (intervalNewBest) ...[
             const SizedBox(height: 6),
-            const BlockText('\u2B50 NEW PERSONAL BEST FAST PACE!',
-                size: 11, stroke: 3, align: TextAlign.center, color: Rb.gold),
+            const BlockText(
+              '\u2B50 NEW PERSONAL BEST FAST PACE!',
+              size: 11,
+              stroke: 3,
+              align: TextAlign.center,
+              color: Rb.gold,
+            ),
           ],
         ],
       ),
@@ -1166,13 +1467,13 @@ class SessionSummarySheet extends StatelessWidget {
     final head = m.isEndless
         ? '\u267E\uFE0F FREE RUN'
         : m.isInterval
-            ? '\u26A1 ${outcome ?? 'INTERVAL RUN'}'
-            : (outcome ?? m.name);
+        ? '\u26A1 ${outcome ?? 'INTERVAL RUN'}'
+        : (outcome ?? m.name);
     final sub = m.isEndless
-        ? '+${m.multLabel} XP & Coins per km'
+        ? m.rewardLabel
         : m.isInterval
-            ? '${m.name} \u2022 ${m.multLabel} rewards'
-            : '${m.emoji} ${m.name} \u2022 ${m.mapName} \u2022 ${m.multLabel} rewards';
+        ? '${m.name} \u2022 ${m.rewardLabel}'
+        : '${m.emoji} ${m.name} \u2022 ${m.mapName} \u2022 ${m.rewardLabel}';
     return Block(
       color: outcomeGood ? const Color(0xFF1E6B45) : m.color,
       edge: outcomeGood ? const Color(0xFF0B2E1D) : m.edge,
@@ -1185,21 +1486,23 @@ class SessionSummarySheet extends StatelessWidget {
           if (stars > 0) ...[
             const SizedBox(height: 2),
             BlockText(
-                '\u2605' * stars + '\u2606' * (3 - stars),
-                size: 26,
-                stroke: 4,
-                color: const Color(0xFFFFD21F)),
+              '\u2605' * stars + '\u2606' * (3 - stars),
+              size: 26,
+              stroke: 4,
+              color: const Color(0xFFFFD21F),
+            ),
           ],
           const SizedBox(height: 2),
           BlockText(sub, size: 10, stroke: 2.5, align: TextAlign.center),
-          if (stageBonusCoins > 0) ...[
+          if (firstClear && m.firstClearXp > 0) ...[
             const SizedBox(height: 4),
             BlockText(
-                '${firstClear ? 'FIRST CLEAR BONUS' : 'NEW STAR BONUS'}  +$stageBonusCoins \u{1FA99}',
-                size: 12,
-                stroke: 3.5,
-                color: Rb.neon,
-                align: TextAlign.center),
+              'FIRST CLEAR BONUS  +${m.firstClearXp} XP',
+              size: 12,
+              stroke: 3.5,
+              color: Rb.neon,
+              align: TextAlign.center,
+            ),
           ],
         ],
       ),
@@ -1209,7 +1512,7 @@ class SessionSummarySheet extends StatelessWidget {
   Widget _ghostResultRow(GhostResult r) {
     final secs = r.paceDelta.abs().round();
     final text = r.won
-        ? '\u{1F47B} GHOST BEATEN! $secs s/km faster  +${GhostResult.winCoins} \u{1FA99}'
+        ? '\u{1F47B} GHOST BEATEN! $secs s/km faster  +${GhostResult.winXp} XP (0.5 km minimum)'
         : '\u{1F47B} Ghost won this time \u2014 $secs s/km to find. Go again!';
     return Block(
       color: r.won ? const Color(0xFF1E6B45) : const Color(0xFF5B3A9E),
@@ -1222,26 +1525,41 @@ class SessionSummarySheet extends StatelessWidget {
   }
 
   Widget _cell(String label, String value) => Expanded(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3),
-          child: Block(
-            color: Rb.panel,
-            edge: Rb.panelEdge,
-            depth: 4,
-            radius: 10,
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-            child: Column(children: [
-              Text(value, textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 3),
-              Text(label, textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFDEE2E8), fontSize: 11, fontWeight: FontWeight.w800)),
-            ]),
-          ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Block(
+        color: Rb.panel,
+        edge: Rb.panelEdge,
+        depth: 4,
+        radius: 10,
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+        child: Column(
+          children: [
+            Text(
+              value,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xFFDEE2E8),
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
-
 
 // ═════════════════════════════════════════════════════════════════════════
 // END SESSION: press and hold
@@ -1304,7 +1622,8 @@ class _HoldToEndButtonState extends State<_HoldToEndButton>
       child: AnimatedBuilder(
         animation: _c,
         builder: (_, __) {
-          final holding = _c.isAnimating && _c.status == AnimationStatus.forward;
+          final holding =
+              _c.isAnimating && _c.status == AnimationStatus.forward;
           return Block(
             color: Rb.red,
             edge: Rb.redEdge,
@@ -1333,16 +1652,19 @@ class _HoldToEndButtonState extends State<_HoldToEndButton>
                         children: [
                           const FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: BlockText('\u{1F6D1} END SESSION',
-                                size: 24, stroke: 5),
+                            child: BlockText(
+                              '\u{1F6D1} END SESSION',
+                              size: 24,
+                              stroke: 5,
+                            ),
                           ),
                           const SizedBox(height: 2),
                           BlockText(
                             holding
                                 ? 'KEEP HOLDING...'
                                 : _hint
-                                    ? 'HOLD THE BUTTON TO END'
-                                    : 'PRESS AND HOLD',
+                                ? 'HOLD THE BUTTON TO END'
+                                : 'PRESS AND HOLD',
                             size: 10.5,
                             stroke: 3,
                             color: _hint

@@ -89,8 +89,11 @@ class RunMode {
   /// Best stars collected from ranks and cleared distance trials, counted once
   /// per mode. Campaign unlocks still use [totalStars] (the nine rank stars).
   static int collectedStars(Object? records) =>
-      [...kStageModes, ...kTrialModes].fold(0, (sum, mode) =>
-          sum + starsIn(records, mode.id).clamp(0, mode.isTrial ? 1 : 3));
+      [...kStageModes, ...kTrialModes].fold(
+        0,
+        (sum, mode) =>
+            sum + starsIn(records, mode.id).clamp(0, mode.isTrial ? 1 : 3),
+      );
 
   /// Is [m] open? Only Novice is always open; Vanguard and Slayer need the
   /// rank before them cleared, and Endless needs Novice cleared once.
@@ -108,10 +111,10 @@ class RunMode {
   }
 
   /// Coins for every NEW star earned on a rank (after the first clear).
-  static const int starCoins = 50;
+  static const int starCoins = 0;
 
   /// Stars for a cleared stage, by how much of the clock was left:
-  /// ★ clear · ★★ clear with 1/3+ of the clock left · ★★★ with 1/2+ left.
+  /// ★ clear · ★★ clear within 80% of the clock · ★★★ within 60% of the clock.
   int starsFor(int secondsUsed) {
     final total = clockSeconds;
     if (total == null || total <= 0) return 0;
@@ -131,8 +134,7 @@ class RunMode {
   /// "Under 15:00" style goal for the 3-star / 2-star rows on the briefing.
   String starGoalLabel(int stars) {
     final total = clockSeconds ?? 0;
-    final secs =
-        (total * (stars == 3 ? starThree : starTwo)).round();
+    final secs = (total * (stars == 3 ? starThree : starTwo)).round();
     final m = secs ~/ 60, s = secs % 60;
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
@@ -159,14 +161,22 @@ class RunMode {
       secondsLeft: fast ? intervalFastSeconds - within : intervalCycle - within,
     );
   }
+
   int? get clockSeconds => clockMinutes == null ? null : clockMinutes! * 60;
 
-  String get multLabel => '${rewardMult.toStringAsFixed(1)}x';
+  String get multLabel => '10/km';
 
-  /// "1.0x XP & Coins" / "+0.8x XP & Coins per km"
-  String get rewardLabel => isEndless
-      ? '+$multLabel XP & Coins per km'
-      : '$multLabel XP & Coins';
+  /// Coins stay distance-based; harder first clears earn XP, never coin windfalls.
+  int get firstClearXp => isTrial
+      ? 50
+      : switch (id) {
+          'stage_novice' => 100,
+          'stage_vanguard' => 150,
+          'stage_slayer' => 200,
+          _ => 0,
+        };
+
+  String get rewardLabel => '100 XP + 10 coins per km';
 
   String get eventLabel {
     switch (events) {
@@ -219,12 +229,14 @@ class RunMode {
     final cfg = challengeConfig;
     switch (events) {
       case EventPlan.none:
-        return const ['No sudden events. Just reach the target before the clock runs out.'];
+        return const [
+          'No sudden events. Just reach the target before the clock runs out.',
+        ];
       case EventPlan.oneSprintQuest:
         return [
           '\u26A1 1 random Sprint Quest will appear mid-run: cover '
               '${cfg!.sprintTargetMeters.round()} m in ${cfg.sprintSeconds} s '
-              '(+${cfg.sprintBonusXp} XP, +${cfg.sprintBonusCoins} \u{1FA99}).',
+              '(+${cfg.sprintBonusXp} XP).',
         ];
       case EventPlan.intervals:
         return const [
@@ -265,7 +277,7 @@ const RunMode kNovice = RunMode(
   color: Color(0xFF00B06F),
   edge: Color(0xFF006B44),
   mapAsset: 'assets/images/maps/verdant_vale.jpg',
-  firstClearCoins: 100,
+  firstClearCoins: 0,
 );
 
 const RunMode kVanguard = RunMode(
@@ -276,12 +288,12 @@ const RunMode kVanguard = RunMode(
   mapName: 'City Streets',
   targetKm: 3.5,
   clockMinutes: 30,
-  rewardMult: 1.5,
+  rewardMult: 1.0,
   events: EventPlan.oneSprintQuest,
   color: Color(0xFFD98E00),
   edge: Color(0xFF7A4B00),
   mapAsset: 'assets/images/maps/ember_plains.jpg',
-  firstClearCoins: 250,
+  firstClearCoins: 0,
   requiresId: 'stage_novice',
 );
 
@@ -293,12 +305,12 @@ const RunMode kSlayer = RunMode(
   mapName: 'Hill Road',
   targetKm: 5.0,
   clockMinutes: 40,
-  rewardMult: 2.5,
+  rewardMult: 1.0,
   events: EventPlan.paceTrials,
   color: Color(0xFFE5484D),
   edge: Color(0xFF7A1C20),
   mapAsset: 'assets/images/maps/abyss_citadel.jpg',
-  firstClearCoins: 500,
+  firstClearCoins: 0,
   requiresId: 'stage_vanguard',
 );
 
@@ -311,7 +323,7 @@ const RunMode kEndless = RunMode(
   targetKm: null,
   clockMinutes: null,
   // the everyday "just go for a run": almost full reward (ranks pay more)
-  rewardMult: 0.8,
+  rewardMult: 1.0,
   events: EventPlan.none,
   color: Color(0xFF5B3A9E),
   edge: Color(0xFF2A1A52),
@@ -329,7 +341,7 @@ const RunMode kInterval = RunMode(
   mapName: 'Track Intervals',
   targetKm: null,
   clockMinutes: 12,
-  rewardMult: 1.3,
+  rewardMult: 1.0,
   events: EventPlan.intervals,
   color: Color(0xFF0097C4),
   edge: Color(0xFF005A75),
@@ -349,29 +361,63 @@ class _TrialSpec {
   final String label; // '2 KM'
   final double km;
   final List<int> minutes; // easiest first
-  final double baseMult;
-  final List<int> firstCoins; // first-clear coins per time goal
   final String mapName;
   final String mapAsset;
   final Color color;
   final Color edge;
-  const _TrialSpec(this.key, this.label, this.km, this.minutes, this.baseMult,
-      this.firstCoins, this.mapName, this.mapAsset, this.color, this.edge);
+  const _TrialSpec(
+    this.key,
+    this.label,
+    this.km,
+    this.minutes,
+    this.mapName,
+    this.mapAsset,
+    this.color,
+    this.edge,
+  );
 }
 
 const List<_TrialSpec> _kTrialSpecs = [
-  _TrialSpec('2k', '2 KM', 2.0, [15, 12, 10], 1.2, [100, 150, 200],
-      'The Sprint Lane', 'assets/images/maps/verdant_vale.jpg',
-      Color(0xFF1FA2A6), Color(0xFF0B5D60)),
-  _TrialSpec('5k', '5 KM', 5.0, [40, 32, 27], 1.6, [200, 300, 400],
-      'The Tempo Trail', 'assets/images/maps/ember_plains.jpg',
-      Color(0xFF3B7DD8), Color(0xFF1B3F73)),
-  _TrialSpec('10k', '10 KM', 10.0, [80, 65, 55], 2.0, [400, 600, 800],
-      'The Endurance Ridge', 'assets/images/maps/abyss_citadel.jpg',
-      Color(0xFF8A4FD8), Color(0xFF45247A)),
-  _TrialSpec('42k', 'MARATHON', 42.195, [390, 330, 270], 2.8, [1000, 1500, 2500],
-      'The Marathon Road', 'assets/images/maps/open_road.jpg',
-      Color(0xFFC2332E), Color(0xFF6A1714)),
+  _TrialSpec(
+    '2k',
+    '2 KM',
+    2.0,
+    [15, 12, 10],
+    'The Sprint Lane',
+    'assets/images/maps/verdant_vale.jpg',
+    Color(0xFF1FA2A6),
+    Color(0xFF0B5D60),
+  ),
+  _TrialSpec(
+    '5k',
+    '5 KM',
+    5.0,
+    [40, 32, 27],
+    'The Tempo Trail',
+    'assets/images/maps/ember_plains.jpg',
+    Color(0xFF3B7DD8),
+    Color(0xFF1B3F73),
+  ),
+  _TrialSpec(
+    '10k',
+    '10 KM',
+    10.0,
+    [80, 65, 55],
+    'The Endurance Ridge',
+    'assets/images/maps/abyss_citadel.jpg',
+    Color(0xFF8A4FD8),
+    Color(0xFF45247A),
+  ),
+  _TrialSpec(
+    '42k',
+    'MARATHON',
+    42.195,
+    [390, 330, 270],
+    'The Marathon Road',
+    'assets/images/maps/open_road.jpg',
+    Color(0xFFC2332E),
+    Color(0xFF6A1714),
+  ),
 ];
 
 /// "15 MIN" / "1 H 20 MIN" / "6 H 30 MIN"
@@ -387,23 +433,25 @@ List<RunMode> _buildTrials() {
   for (final sp in _kTrialSpecs) {
     for (var i = 0; i < sp.minutes.length; i++) {
       final id = 'trial_${sp.key}_${sp.minutes[i]}';
-      out.add(RunMode(
-        id: id,
-        loop: RunLoop.stage,
-        isTrial: true,
-        emoji: '\u{1F3C1}',
-        name: '${sp.label} IN ${_minLabel(sp.minutes[i])}',
-        mapName: sp.mapName,
-        targetKm: sp.km,
-        clockMinutes: sp.minutes[i],
-        rewardMult: double.parse((sp.baseMult + 0.1 * i).toStringAsFixed(1)),
-        events: EventPlan.none,
-        color: sp.color,
-        edge: sp.edge,
-        mapAsset: sp.mapAsset,
-        firstClearCoins: sp.firstCoins[i],
-        requiresId: prev,
-      ));
+      out.add(
+        RunMode(
+          id: id,
+          loop: RunLoop.stage,
+          isTrial: true,
+          emoji: '\u{1F3C1}',
+          name: '${sp.label} IN ${_minLabel(sp.minutes[i])}',
+          mapName: sp.mapName,
+          targetKm: sp.km,
+          clockMinutes: sp.minutes[i],
+          rewardMult: 1.0,
+          events: EventPlan.none,
+          color: sp.color,
+          edge: sp.edge,
+          mapAsset: sp.mapAsset,
+          firstClearCoins: 0,
+          requiresId: prev,
+        ),
+      );
       prev = id;
     }
   }
@@ -415,9 +463,12 @@ final List<RunMode> kTrialModes = _buildTrials();
 
 /// Trials of one distance, e.g. 'DISTANCE' groups for the picker.
 List<List<RunMode>> get kTrialGroups => [
-      for (final sp in _kTrialSpecs)
-        [for (final m in kTrialModes) if (m.targetKm == sp.km) m],
-    ];
+  for (final sp in _kTrialSpecs)
+    [
+      for (final m in kTrialModes)
+        if (m.targetKm == sp.km) m,
+    ],
+];
 
 String trialGroupLabel(RunMode m) {
   for (final sp in _kTrialSpecs) {
@@ -430,7 +481,13 @@ String trialGroupLabel(RunMode m) {
 String trialTimeLabel(RunMode m) => _minLabel(m.clockMinutes ?? 0);
 
 const List<RunMode> kStageModes = [kNovice, kVanguard, kSlayer];
-const List<RunMode> kRunModes = [kNovice, kVanguard, kSlayer, kEndless, kInterval];
+const List<RunMode> kRunModes = [
+  kNovice,
+  kVanguard,
+  kSlayer,
+  kEndless,
+  kInterval,
+];
 
 /// One moment of an Interval Run.
 class IntervalPhase {
