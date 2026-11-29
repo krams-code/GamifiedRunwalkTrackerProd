@@ -722,7 +722,7 @@ class _DuelRoomScreenState extends State<DuelRoomScreen> {
           userPick: ActivityType.run,
           startTime: start,
           endTime: DateTime.now(),
-          distanceKm: double.parse(_km.toStringAsFixed(3)),
+          distanceKm: RunRewards.recordedMeters(_km) / 1000,
           durationSeconds: _secs,
           avgSpeedKmh: double.parse(avg.toStringAsFixed(2)),
           maxSpeedKmh: double.parse(_topSpeed.toStringAsFixed(2)),

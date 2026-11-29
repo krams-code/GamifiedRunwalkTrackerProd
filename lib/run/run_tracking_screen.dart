@@ -1204,7 +1204,7 @@ class _RunTrackingScreenState extends State<RunTrackingScreen>
       userPick: finalType,
       startTime: sessionStart,
       endTime: sessionEnd,
-      distanceKm: double.parse(_distanceKm.toStringAsFixed(3)),
+      distanceKm: RunRewards.recordedMeters(_distanceKm) / 1000,
       durationSeconds: _elapsedSeconds,
       avgSpeedKmh: double.parse(_avgSpeed.toStringAsFixed(2)),
       maxSpeedKmh: double.parse(_maxSpeedKmh.toStringAsFixed(2)),

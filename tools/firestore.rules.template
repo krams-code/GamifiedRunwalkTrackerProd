@@ -210,48 +210,22 @@ service cloud.firestore {
     }
 
     // ── shop: every new item / hero must be paid at (at least) catalog price ──
-    // arrayUnion appends, so the NEW entries are the tail of the new array.
-    // weekly pick is 25% off: pay at least 75% of the price
+    // Charge the set of new acquisitions; only the weekly pick is discounted.
     function weeklyPickId() {
       let pool = __WEEKLY_ITEMS__;
       return pool[int((weekIdx() - 2818) % pool.size())];
     }
-    function discountedPrice(m, id, pick) {
-      let price = catalogPrice(m, id);
-      return id == pick ? rounded(price * 0.75) : price;
-    }
 
-    // Price of the (up to 7) NEW items at the tail of the list. The price
-    // map is built ONCE (let) and each slot is read only if it exists.
-    function itemCoinsMin(ni, unused) {
-      let m = itemPrices();
-      let k = 0;
-      let pick = weeklyPickId();
-      let fresh = ni.removeAll(od('owned_items', []));
-      return (k < fresh.size() ? discountedPrice(m, fresh[k], pick) : 0)
-           + (k + 1 < fresh.size() ? discountedPrice(m, fresh[k + 1], pick) : 0)
-           + (k + 2 < fresh.size() ? discountedPrice(m, fresh[k + 2], pick) : 0)
-           + (k + 3 < fresh.size() ? discountedPrice(m, fresh[k + 3], pick) : 0)
-           + (k + 4 < fresh.size() ? discountedPrice(m, fresh[k + 4], pick) : 0)
-           + (k + 5 < fresh.size() ? discountedPrice(m, fresh[k + 5], pick) : 0)
-           + (k + 6 < fresh.size() ? discountedPrice(m, fresh[k + 6], pick) : 0);
-    }
+
+
     function rankStars() {
       let r = nd('stage_records', {});
       return r.get('stage_novice', {}).get('stars', 0) + r.get('stage_vanguard', {}).get('stars', 0)
         + r.get('stage_slayer', {}).get('stars', 0);
     }
-    function catalogPrice(m, id) { return math.floor(m.get(id, 99999999900) / 100.0); }
-    function itemUnlocked(m, requirements, items, k) {
-      let index = k < items.size() ? m.get(items[k], 0) % 100 : 0;
-      return index == 0 || itemRequirements(requirements[index]);
-    }
-    function itemRequirements(c) {
-      let n = request.resource.data;
-      return n.get('xp', 0) >= c[0] && n.get('total_km', 0) >= c[1]
-        && (c[2] == 0 || rankStars() >= c[2])
-        && (c[3] == '' || n.get('stage_records', {}).get(c[3], {}).get('stars', 0) > 0);
-    }
+
+
+
     function acquisitionPrice(m, id, pick, player) {
       let code = m.get(id, 99999999900);
       let rule = code % 100;
@@ -391,23 +365,24 @@ service cloud.firestore {
     // no coins / XP / km / runs / ranks change, the hero is a free starter,
     // and any new items are free.
     function creationOk() {
-      return od('character_created', true) == false
-        && nd('coins', 0) == od('coins', 0)
-        && nd('xp', 0) == od('xp', 0)
-        && nd('total_km', 0) == od('total_km', 0)
-        && nd('total_sessions', 0) == od('total_sessions', 0)
-        && nd('gems', 0) == od('gems', 0)
-        && !changed('stage_records')
-        && noPrivateFields()
-        && nd('owned_heroes', []).hasAll(od('owned_heroes', []))
-        && nd('owned_heroes', []).size() <= od('owned_heroes', []).size() + 1
-        && (nd('owned_heroes', []).size() == od('owned_heroes', []).size()
-            || (heroCoins(nd('owned_heroes', [])[od('owned_heroes', []).size()]) == 0
-                && heroStage(nd('owned_heroes', [])[od('owned_heroes', []).size()]) == ''
-                && heroMinXp(nd('owned_heroes', [])[od('owned_heroes', []).size()]) == 0))
-        && nd('owned_items', []).hasAll(od('owned_items', []))
-        && nd('owned_items', []).size() <= od('owned_items', []).size() + 3
-        && itemCoinsMin(nd('owned_items', []), od('owned_items', []).size()) == 0;
+      let o = resource.data;
+      let n = request.resource.data;
+      let oldItems = o.get('owned_items', []);
+      let oldHeroes = o.get('owned_heroes', []);
+      let items = n.get('owned_items', []);
+      let heroes = n.get('owned_heroes', []);
+      let starters = ['sprout', 'frog', 'penguin', 'slime'];
+      return o.get('character_created', true) == false && n.character_created == true
+        && n.diff(o).affectedKeys().hasOnly(['character_created', 'body_tier', 'skin_tone',
+          'hair_style', 'hair_color', 'face_expression', 'gender', 'equipped_clothes',
+          'hero_id', 'owned_heroes', 'owned_items', 'tutorial_done',
+          'has_completed_first_run_tutorial', 'last_checkin_at'])
+        && n.get('last_checkin_at', null) == request.time
+        && items.hasAll(oldItems) && items.size() <= oldItems.size() + 3
+        && items.removeAll(oldItems).hasOnly(__FREE_ITEMS__)
+        && heroes.hasAll(oldHeroes) && heroes.size() <= oldHeroes.size() + 1
+        && heroes.removeAll(oldHeroes).hasOnly(starters)
+        && (n.get('hero_id', '') == o.get('hero_id', '') || n.hero_id in starters);
     }
 
     // ── SHORT, DEDICATED CHECKS for everyday saves ──
@@ -486,10 +461,10 @@ service cloud.firestore {
       return a.distanceKm is number && a.distanceKm >= 0
         && a.durationSeconds is int && a.durationSeconds >= 0 && a.durationSeconds <= 172800
         && a.distanceKm <= a.durationSeconds / 3600.0 * 25 + 0.05
-        && a.coinsEarned is int && a.coinsEarned >= 0 && a.coinsEarned <= math.floor(a.distanceKm * 10)
+        && a.coinsEarned is int && a.coinsEarned >= 0 && a.coinsEarned <= math.floor(rounded(a.distanceKm * 1000) / 100.0)
         && a.xpEarned is int && a.xpEarned >= 0
         && a.get('eventXp', 0) is int && a.get('eventXp', 0) >= 0 && a.get('eventXp', 0) <= eventXpLimit(a)
-        && a.xpEarned <= rounded(a.distanceKm * 100) + a.get('eventXp', 0)
+        && a.xpEarned <= rounded(rounded(a.distanceKm * 1000) / 10.0) + a.get('eventXp', 0)
         && (a.get('economy_version', 0) != 3 || (a.distanceKm >= 0.2
           && a.activeSeconds is int && a.activeSeconds >= 30 && a.activeSeconds <= a.durationSeconds
           && a.distanceKm <= a.activeSeconds / 3600.0 * 16 + 0.000001));
@@ -566,7 +541,8 @@ service cloud.firestore {
       allow read: if signedIn();                 // leaderboard + friend profiles
       allow create: if isMe(uid) && freshAccount();
       // New run records validate duel linkage in their own create rule before any tester alternative.
-      allow update: if isMe(uid) && (runCommit() ? runSaveOk(uid)
+      allow update: if isMe(uid) && (od('character_created', true) == false && changed('character_created')
+        ? creationOk() : runCommit() ? runSaveOk(uid)
         : changed('owned_items') && od('character_created', true) ? purchaseOk()
         : rewardFieldsGuard() && duelUserGuard(uid) && (changed('last_duel_id') ? duelRewardSaveOk(uid)
           : (heroSwitchOk() || creationOk() || everydayOk() || isTester() || economyOk(uid))));

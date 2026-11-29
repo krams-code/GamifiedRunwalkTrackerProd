@@ -65,7 +65,7 @@ class RunShareCardPainter extends CustomPainter {
         Paint()..filterQuality = FilterQuality.medium);
     panel(const Rect.fromLTWH(48, 560, 984, 176), Rb.green, edge: Rb.greenEdge);
     text('DISTANCE', 76, 580, 928, 25, color: Colors.black);
-    text('${summary.distanceKm.toStringAsFixed(2)} km', 76, 622, 928, 76, color: Colors.black, heading: true);
+    text('${summary.distanceKm.toStringAsFixed(3)} km', 76, 622, 928, 76, color: Colors.black, heading: true);
     void stat(String label, String value, double x, double y) {
       panel(Rect.fromLTWH(x, y, 480, 144), Rb.panel);
       text(label, x + 24, y + 20, 432, 23, color: Rb.silver);

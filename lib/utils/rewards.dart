@@ -1,6 +1,11 @@
 /// Distance-based rewards shared by solo activities and duels. Time and speed
 /// still determine eligibility, but do not multiply earnings. Mirrored in rules.
 abstract final class RunRewards {
+  /// Persisted distance precision: whole meters. Use integers at reward
+  /// boundaries instead of flooring an imprecise binary kilometer product.
+  static int recordedMeters(double km) => (km * 1000).round();
+  static String distanceLabel(double km) =>
+      (recordedMeters(km) / 1000).toStringAsFixed(3);
   static const int economyVersion = 3;
   static const double xpPerKm = 100;
   static const double coinsPerKm = 10;
@@ -41,9 +46,10 @@ abstract final class RunRewards {
     int bonusXp = 0,
   }) {
     // Keep legacy named arguments so old queued runs can be recomputed.
-    return (km * xpPerKm).round() + bonusXp.clamp(0, maxEventXp);
+    return (recordedMeters(km) * xpPerKm / 1000).round() +
+        bonusXp.clamp(0, maxEventXp);
   }
 
   static int coins({required double km, required double mult}) =>
-      (km * coinsPerKm).floor();
+      (recordedMeters(km) * coinsPerKm / 1000).floor();
 }

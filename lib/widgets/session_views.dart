@@ -326,7 +326,7 @@ class TrackingView extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: BlockText(
-              '${distanceKm.toStringAsFixed(2)} / ${target.toStringAsFixed(1)} KM',
+              '${distanceKm.toStringAsFixed(3)} / ${target.toStringAsFixed(1)} KM',
               size: 10.5,
               stroke: 3,
             ),
@@ -417,7 +417,7 @@ class TrackingView extends StatelessWidget {
       final cards = [
         _stat(
           'DISTANCE',
-          distanceKm.toStringAsFixed(2),
+          distanceKm.toStringAsFixed(3),
           'km',
           Rb.green,
           Rb.greenEdge,
@@ -546,7 +546,7 @@ Future<void> showFinishDialog(
               radius: 12,
               padding: const EdgeInsets.all(10),
               child: BlockText(
-                'You covered ${distanceKm.toStringAsFixed(2)} km in $time.\nSave and end?',
+                'You covered ${distanceKm.toStringAsFixed(3)} km in $time.\nSave and end?',
                 size: 13,
                 stroke: 3,
                 align: TextAlign.center,
@@ -935,7 +935,7 @@ class SessionSummarySheet extends StatelessWidget {
                         children: [
                           _cell(
                             'DISTANCE',
-                            '${session.distanceKm.toStringAsFixed(2)} km',
+                            '${session.distanceKm.toStringAsFixed(3)} km',
                           ),
                           _cell('AVG PACE', session.formattedPace),
                         ],
@@ -1008,6 +1008,17 @@ class SessionSummarySheet extends StatelessWidget {
                               ),
                             ),
 
+                            const Padding(
+                              padding: EdgeInsets.only(top: 4),
+                              child: Text(
+                                'Base coins: 1 per completed 100 m.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.black,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
                             if (challenges.isNotEmpty ||
                                 completedQuests.isNotEmpty)
                               _details('CHALLENGES & QUESTS', [

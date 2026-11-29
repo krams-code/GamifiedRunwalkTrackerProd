@@ -23,7 +23,8 @@ String saveErrorText(Object e, [String fallback = 'Could not save. Try again.'])
   if (e is FirebaseException) {
     switch (e.code) {
       case 'permission-denied':
-        return 'Blocked by the server rules (permission-denied). Publish the latest firestore.rules.';
+        return 'Your changes could not be saved (permission-denied). '
+            'Refresh the app and try again. If it continues, contact support.';
       case 'unavailable':
       case 'deadline-exceeded':
         return 'No connection. Check your internet and try again.';

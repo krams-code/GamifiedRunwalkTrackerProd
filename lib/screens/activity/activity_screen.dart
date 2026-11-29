@@ -66,7 +66,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
       DateFormat('MMMM MMM d yyyy EEEE EEE').format(t),
       DateFormat('M/d/yyyy yyyy-MM-dd h:mm a').format(t),
       '${s.distanceKm.toStringAsFixed(1)} km',
-      '${s.distanceKm.toStringAsFixed(2)}km',
+      '${s.distanceKm.toStringAsFixed(3)}km',
       if (s.userPick != s.type) 'gps override',
     ].join(' ').toLowerCase();
   }
@@ -799,7 +799,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         ]),
         const SizedBox(height: 10),
         Row(children: [
-          mini('KM', s.distanceKm.toStringAsFixed(2)),
+          mini('KM', s.distanceKm.toStringAsFixed(3)),
           mini('TIME', s.formattedDuration),
           mini('PACE', s.formattedPace),
           mini('MAX', s.maxSpeedKmh.toStringAsFixed(1)),
@@ -852,7 +852,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                   align: TextAlign.center),
               const SizedBox(height: 4),
               BlockText(
-                  '${s.distanceKm.toStringAsFixed(2)} KM  \u2022  ${s.formattedDuration}  \u2022  ${s.formattedPace}/KM',
+                  '${s.distanceKm.toStringAsFixed(3)} KM  \u2022  ${s.formattedDuration}  \u2022  ${s.formattedPace}/KM',
                   size: 11,
                   stroke: 3,
                   color: const Color(0xFFB8BDC4)),
